@@ -1,9 +1,16 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Integer
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.customer.model import Customer
+    from app.inventory.model import Inventory
+    from app.payment.model import Payment
+    from app.staff.model import Staff
 
 
 class Rental(Base):
@@ -23,6 +30,11 @@ class Rental(Base):
     staff_id: Mapped[int] = mapped_column(
         Integer, ForeignKey("staff.id"), nullable=False
     )
+
+    inventory: Mapped[Inventory] = relationship(back_populates="rentals")
+    customer: Mapped[Customer] = relationship(back_populates="rentals")
+    staff: Mapped[Staff] = relationship(back_populates="rentals")
+    payments: Mapped[list[Payment]] = relationship(back_populates="rental")
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(

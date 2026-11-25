@@ -8,6 +8,9 @@ from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.city.model import City
+    from app.customer.model import Customer
+    from app.staff.model import Staff
+    from app.store.model import Store
 
 
 class Address(Base):
@@ -22,7 +25,11 @@ class Address(Base):
 
     city_id: Mapped[int] = mapped_column(Integer, ForeignKey("city.id"), nullable=False)
 
+    # relationships
     city: Mapped[City] = relationship(back_populates="addresses")
+    customers: Mapped[list[Customer]] = relationship(back_populates="address")
+    staffs: Mapped[list[Staff]] = relationship(back_populates="address")
+    stores: Mapped[list[Store]] = relationship(back_populates="address")
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(

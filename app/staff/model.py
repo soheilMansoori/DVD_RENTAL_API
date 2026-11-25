@@ -1,9 +1,16 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.address.model import Address
+    from app.payment.model import Payment
+    from app.rental.model import Rental
+    from app.store.model import Store
 
 
 class Staff(Base):
@@ -22,6 +29,19 @@ class Staff(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     username: Mapped[str] = mapped_column(String(16), nullable=False)
     password: Mapped[str] = mapped_column(String(40), nullable=True)
+
+    address: Mapped[Address] = relationship(back_populates="staffs")
+
+    store: Mapped[Store] = relationship(
+        back_populates="staffs", foreign_keys="Staff.store_id"
+    )
+
+    managed_store: Mapped[Store | None] = relationship(
+        back_populates="manager", foreign_keys="Store.manager_staff_id", uselist=False
+    )
+
+    rentals: Mapped[list[Rental]] = relationship(back_populates="staff")
+    payments: Mapped[list[Payment]] = relationship(back_populates="staff")
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(

@@ -1,9 +1,16 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+
+if TYPE_CHECKING:
+    from app.actor.model import Actor
+    from app.category.model import Category
+    from app.inventory.model import Inventory
+    from app.language.model import Language
 
 
 class Film(Base):
@@ -24,6 +31,18 @@ class Film(Base):
     replacement_cost: Mapped[float] = mapped_column(
         Numeric(5, 2), default=0.0, nullable=False
     )
+
+    language: Mapped[Language] = relationship(back_populates="films")
+
+    actors: Mapped[list[Actor]] = relationship(
+        secondary="film_actor", back_populates="films"
+    )
+
+    categories: Mapped[list[Category]] = relationship(
+        secondary="film_category", back_populates="films"
+    )
+
+    inventories: Mapped[list[Inventory]] = relationship(back_populates="film")
 
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
     updated_at: Mapped[datetime] = mapped_column(
