@@ -146,10 +146,6 @@ def store_and_staff(db_session, address):
 
     return {"store": store, "staff": staff}
 
-    db_session.delete(staff)
-    db_session.delete(store)
-    db_session.commit()
-
 
 @pytest.fixture
 def store(store_and_staff):
