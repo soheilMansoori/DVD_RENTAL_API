@@ -1,9 +1,13 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
 
+if TYPE_CHECKING:
+    from app.language.schema import LanguageResponseSchema
 
-class BaseFilmSchema(BaseModel):
+
+class FilmBaseSchema(BaseModel):
     title: str = Field(
         ...,
         min_length=1,
@@ -28,11 +32,11 @@ class BaseFilmSchema(BaseModel):
     replacement_cost: float = Field(..., ge=0.0, description="replacement cost price")
 
 
-class CreateFilmSchema(BaseFilmSchema):
+class CreateFilmSchema(FilmBaseSchema):
     pass
 
 
-class UpdateFilmSchema(BaseFilmSchema):
+class UpdateFilmSchema(FilmBaseSchema):
     pass
 
 
@@ -51,7 +55,28 @@ class FilmFiltersSchema(PatchFilmSchema):
     pass
 
 
-class FilmResponseSchema(BaseFilmSchema):
+class FilmBaseResponseSchema(BaseModel):
     id: int
+    title: str
+    description: str
+    release_year: int
+    language_id: int
+    rental_duration: int
+    rental_rate: float
+    length: int
+    replacement_cost: float
     created_at: datetime
     updated_at: datetime
+
+
+class FilmResponseSchema(FilmBaseResponseSchema):
+    pass
+
+
+class FilmDetailResponseSchema(FilmBaseResponseSchema):
+    language: LanguageResponseSchema | None
+
+
+from app.language.schema import LanguageResponseSchema
+
+LanguageResponseSchema.model_rebuild()
