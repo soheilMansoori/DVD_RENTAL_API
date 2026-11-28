@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
+from app.film.model import Film
+from app.film_category.model import FilmCategory
 
 from .model import Category
 from .schema import CategoryFiltersSchema, CreateCategorySchema
@@ -53,3 +55,27 @@ class CategoryService:
         self.db.delete(category)
         self.db.commit()
         return category
+
+    def get_films_by_category(
+        self,
+        category_id: int,
+        pagination: Pagination,
+    ) -> PaginatedResponseSchema[Film]:
+
+        query = (
+            self.db.query(Film)
+            .join(FilmCategory, FilmCategory.film_id == Film.id)
+            .filter(FilmCategory.category_id == category_id)
+        )
+
+        total = query.count()
+        offset = (pagination.page - 1) * pagination.size
+
+        items = query.order_by(Film.title).offset(offset).limit(pagination.size).all()
+
+        return PaginatedResponseSchema(
+            items=items,
+            total=total,
+            page=pagination.page,
+            size=pagination.size,
+        )
