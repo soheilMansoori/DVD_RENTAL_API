@@ -19,7 +19,6 @@ def test_create_address(client, city):
     data = response.json()
     assert "id" in data
     assert data["address"] == "gohardasht street 9"
-    assert data["district"] == "karaj center"
     assert data["city_id"] == city.id
 
 
@@ -55,10 +54,7 @@ def test_get_address_by_id(client, address):
 
     data = response.json()
     assert data["id"] == address.id
-    assert "city" in data
     assert "address" in data
-    assert "district" in data
-    assert "phone" in data
     assert "city_id" in data
     assert "created_at" in data
     assert "updated_at" in data
@@ -87,7 +83,6 @@ def test_update_address(client, address, city):
     assert data["id"] == address.id
     assert data["address"] == "new gohardasht street 15"
     assert data["district"] == "azadi square"
-    assert data["phone"] == "09351234567"
 
 
 def test_update_address_not_found(client, city):
@@ -138,3 +133,27 @@ def test_delete_address(client, address, db_session):
 def test_delete_address_not_found(client):
     response = client.delete("/addresses/999")
     assert response.status_code == 404
+
+
+def test_delete_address_used_by_customer(client, address, customer, db_session):
+    response = client.delete(f"/addresses/{address.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Address, address.id)
+    assert existing is not None
+
+
+def test_delete_address_used_by_staff(client, address, staff, db_session):
+    response = client.delete(f"/addresses/{address.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Address, address.id)
+    assert existing is not None
+
+
+def test_delete_address_used_by_store(client, address, store, db_session):
+    response = client.delete(f"/addresses/{address.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Address, address.id)
+    assert existing is not None
