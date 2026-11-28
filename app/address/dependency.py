@@ -2,8 +2,9 @@ from typing import Annotated
 
 from fastapi import Depends, Path
 
-from app.address.service import AddressService
 from app.core.exceptions import NotFoundException
+
+from .service import AddressService
 
 
 def get_current_address(
