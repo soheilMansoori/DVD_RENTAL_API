@@ -2,11 +2,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, status
 
+from app.city.schema import CityResponseSchema
 from app.core.dependencies import Pagination
-from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
 
-from .schema import CountryFiltersSchema, CountryResponseSchema, CreateCountrySchema
+from .dependency import get_current_country
+from .model import Country
+from .schema import (
+    CountryFiltersSchema,
+    CountryResponseSchema,
+    CreateCountrySchema,
+)
 from .service import CountryService
 
 router = APIRouter(prefix="/countries", tags=["Countries"])
@@ -33,20 +39,31 @@ def create_country(
 
 @router.get("/{country_id}", response_model=CountryResponseSchema)
 def get_country_by_id(
-    country_service: Annotated[CountryService, Depends(CountryService)],
-    country_id: Annotated[int, Path(..., gt=0)],
+    country: Annotated[Country, Depends(get_current_country)],
 ):
-    country = country_service.get_by_id(country_id)
-    if not country:
-        raise NotFoundException()
     return country
 
 
-@router.delete("/{country_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{country_id}",
+    dependencies=[Depends(get_current_country)],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_country_by_id(
     country_service: Annotated[CountryService, Depends(CountryService)],
-    country_id: Annotated[int, Path(..., gt=0)],
+    country_id: Annotated[int, Path(gt=0)],
 ):
-    country = country_service.delete(country_id)
-    if not country:
-        raise NotFoundException()
+    country_service.delete(country_id)
+
+
+@router.get(
+    "/{country_id}/cities",
+    dependencies=[Depends(get_current_country)],
+    response_model=PaginatedResponseSchema[CityResponseSchema],
+)
+def get_country_cities(
+    country_id: Annotated[int, Path(gt=0)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
+    country_service: Annotated[CountryService, Depends(CountryService)],
+):
+    return country_service.get_cities_by_country(country_id, pagination)

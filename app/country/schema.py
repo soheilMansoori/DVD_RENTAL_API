@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class BaseCountrySchema(BaseModel):
+class CountryBaseSchema(BaseModel):
     country: str = Field(
         ...,
         max_length=50,
@@ -12,7 +12,7 @@ class BaseCountrySchema(BaseModel):
     )
 
 
-class CreateCountrySchema(BaseCountrySchema):
+class CreateCountrySchema(CountryBaseSchema):
     pass
 
 
@@ -20,7 +20,12 @@ class CountryFiltersSchema(BaseModel):
     country: str | None = Field(None, max_length=50)
 
 
-class CountryResponseSchema(BaseCountrySchema):
+class CountryBaseResponseSchema(BaseModel):
     id: int
+    country: str
     created_at: datetime
     updated_at: datetime
+
+
+class CountryResponseSchema(CountryBaseResponseSchema):
+    pass
