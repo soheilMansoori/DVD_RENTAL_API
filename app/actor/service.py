@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
+from app.film.model import Film
+from app.film_actor.model import FilmActor
 
 from .model import Actor
 from .schema import (
@@ -89,3 +91,26 @@ class ActorService:
         self.db.delete(actor)
         self.db.commit()
         return actor
+
+    def get_films_by_actor(
+        self,
+        actor_id: int,
+        pagination: Pagination,
+    ) -> PaginatedResponseSchema[Film]:
+        query = (
+            self.db.query(Film)
+            .join(FilmActor, FilmActor.film_id == Film.id)
+            .filter(FilmActor.actor_id == actor_id)
+        )
+
+        total = query.count()
+        offset = (pagination.page - 1) * pagination.size
+
+        items = query.order_by(Film.title).offset(offset).limit(pagination.size).all()
+
+        return PaginatedResponseSchema(
+            items=items,
+            total=total,
+            page=pagination.page,
+            size=pagination.size,
+        )
