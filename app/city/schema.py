@@ -42,5 +42,5 @@ class CityResponseSchema(CityBaseResponseSchema):
     pass
 
 
-class CityDetailResponseSchema(CityResponseSchema):
+class CityDetailResponseSchema(CityBaseResponseSchema):
     country: CountryResponseSchema | None
