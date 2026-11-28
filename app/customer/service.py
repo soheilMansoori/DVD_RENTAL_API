@@ -1,10 +1,12 @@
 from typing import Annotated
 
-from fastapi import Depends
-from sqlalchemy.orm import Session
+from fastapi import Depends, HTTPException, status
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
+from app.payment.model import Payment
+from app.rental.model import Rental
 
 from .model import Customer
 from .schema import (
@@ -35,17 +37,19 @@ class CustomerService:
             query = query.filter(self.model.email.ilike(f"%{filters.email}%"))
 
         if filters.store_id:
-            query = query.filter_by(store_id=filters.store_id)
+            query = query.filter(self.model.store_id == filters.store_id)
 
         if filters.address_id:
-            query = query.filter_by(address_id=filters.address_id)
+            query = query.filter(self.model.address_id == filters.address_id)
 
         if filters.active is not None:
-            query = query.filter_by(active=filters.active)
+            query = query.filter(self.model.active == filters.active)
 
         total = query.count()
         offset = (pagination.page - 1) * pagination.size
-        items = query.offset(offset).limit(pagination.size).all()
+        items = (
+            query.order_by(self.model.id).offset(offset).limit(pagination.size).all()
+        )
 
         return PaginatedResponseSchema(
             items=items,
@@ -55,9 +59,27 @@ class CustomerService:
         )
 
     def get_by_id(self, customer_id: int) -> Customer | None:
-        return self.db.query(self.model).filter_by(id=customer_id).one_or_none()
+        return (
+            self.db.query(self.model)
+            .options(
+                joinedload(self.model.address),
+                joinedload(self.model.store),
+            )
+            .filter_by(id=customer_id)
+            .one_or_none()
+        )
 
     def create(self, data: CreateCustomerSchema) -> Customer:
+        if data.email:
+            exists = (
+                self.db.query(self.model).filter(self.model.email == data.email).first()
+            )
+            if exists:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="email already exists",
+                )
+
         new_customer = self.model(**data.model_dump())
         self.db.add(new_customer)
         self.db.commit()
@@ -65,7 +87,7 @@ class CustomerService:
         return new_customer
 
     def update(self, customer_id: int, data: UpdatedCustomerSchema) -> Customer | None:
-        customer = self.db.query(self.model).filter_by(id=customer_id).one_or_none()
+        customer = self.get_by_id(customer_id)
         if not customer:
             return None
 
@@ -78,7 +100,7 @@ class CustomerService:
         return customer
 
     def patch(self, customer_id: int, data: PatchCustomerSchema) -> Customer | None:
-        customer = self.db.query(self.model).filter_by(id=customer_id).one_or_none()
+        customer = self.get_by_id(customer_id)
         if not customer:
             return None
 
@@ -91,10 +113,64 @@ class CustomerService:
         return customer
 
     def delete(self, customer_id: int) -> Customer | None:
-        customer = self.db.query(self.model).filter_by(id=customer_id).one_or_none()
+        customer = self.get_by_id(customer_id)
         if not customer:
             return None
+
+        if self.db.query(Rental).filter(Rental.customer_id == customer_id).count() > 0:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="cannot delete customer that has rentals",
+            )
+
+        if (
+            self.db.query(Payment).filter(Payment.customer_id == customer_id).count()
+            > 0
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="cannot delete customer that has payments",
+            )
 
         self.db.delete(customer)
         self.db.commit()
         return customer
+
+    def get_rentals_by_customer(
+        self, customer_id: int, pagination: Pagination
+    ) -> PaginatedResponseSchema[Rental]:
+        query = self.db.query(Rental).filter(Rental.customer_id == customer_id)
+
+        total = query.count()
+        offset = (pagination.page - 1) * pagination.size
+        items = (
+            query.order_by(Rental.id.desc()).offset(offset).limit(pagination.size).all()
+        )
+
+        return PaginatedResponseSchema(
+            items=items,
+            total=total,
+            page=pagination.page,
+            size=pagination.size,
+        )
+
+    def get_payments_by_customer(
+        self, customer_id: int, pagination: Pagination
+    ) -> PaginatedResponseSchema[Payment]:
+        query = self.db.query(Payment).filter(Payment.customer_id == customer_id)
+
+        total = query.count()
+        offset = (pagination.page - 1) * pagination.size
+        items = (
+            query.order_by(Payment.id.desc())
+            .offset(offset)
+            .limit(pagination.size)
+            .all()
+        )
+
+        return PaginatedResponseSchema(
+            items=items,
+            total=total,
+            page=pagination.page,
+            size=pagination.size,
+        )

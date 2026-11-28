@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, EmailStr, Field
 
+if TYPE_CHECKING:
+    from app.address.schema import AddressResponseSchema
+    from app.store.schema import StoreResponseSchema
 
-class BaseCustomerSchema(BaseModel):
+
+class CustomerBaseSchema(BaseModel):
     first_name: str = Field(..., max_length=45)
     last_name: str = Field(..., max_length=45)
     email: EmailStr | None = None
@@ -13,11 +18,11 @@ class BaseCustomerSchema(BaseModel):
     store_id: int = Field(..., gt=0)
 
 
-class CreateCustomerSchema(BaseCustomerSchema):
+class CreateCustomerSchema(CustomerBaseSchema):
     pass
 
 
-class UpdatedCustomerSchema(BaseCustomerSchema):
+class UpdatedCustomerSchema(CustomerBaseSchema):
     pass
 
 
@@ -34,7 +39,28 @@ class CustomerFiltersSchema(PatchCustomerSchema):
     pass
 
 
-class CustomerResponseSchema(BaseCustomerSchema):
+class CustomerBaseResponseSchema(BaseModel):
     id: int
+    first_name: str
+    last_name: str
+    email: EmailStr
+    active: bool
+    address_id: int
+    store_id: int
     created_at: datetime
     updated_at: datetime
+
+
+class CustomerResponseSchema(CustomerBaseResponseSchema):
+    pass
+
+
+class CustomerDetailResponseSchema(CustomerBaseResponseSchema):
+    store: StoreResponseSchema | None
+    address: AddressResponseSchema | None
+
+
+from app.address.schema import AddressResponseSchema
+from app.store.schema import StoreResponseSchema
+
+CustomerDetailResponseSchema.model_rebuild()
