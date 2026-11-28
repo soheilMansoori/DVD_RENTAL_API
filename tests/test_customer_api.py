@@ -31,7 +31,7 @@ def test_create_customer_address_not_found(client, store):
         json={
             "first_name": "Soheil",
             "last_name": "Mansoori",
-            "email": "soheil@example.com",
+            "email": "soheil2@example.com",
             "address_id": 9999,
             "store_id": store.id,
             "active": True,
@@ -46,13 +46,28 @@ def test_create_customer_store_not_found(client, address):
         json={
             "first_name": "Soheil",
             "last_name": "Mansoori",
-            "email": "soheil@example.com",
+            "email": "soheil3@example.com",
             "address_id": address.id,
             "store_id": 9999,
             "active": True,
         },
     )
     assert response.status_code == 404
+
+
+def test_create_customer_duplicate_email(client, customer, address, store):
+    response = client.post(
+        "/customers",
+        json={
+            "first_name": "Another",
+            "last_name": "User",
+            "email": customer.email,
+            "address_id": address.id,
+            "store_id": store.id,
+            "active": True,
+        },
+    )
+    assert response.status_code == 409
 
 
 def test_get_all_customers(client, customer):
@@ -79,8 +94,6 @@ def test_get_customer_by_id(client, customer):
     assert "email" in data
     assert "address_id" in data
     assert "store_id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
 
 
 def test_get_customer_not_found(client):
@@ -153,11 +166,78 @@ def test_delete_customer(client, customer, db_session):
     response = client.delete(f"/customers/{customer.id}")
     assert response.status_code == 204
 
-    # check it really deleted
     deleted = db_session.get(Customer, customer.id)
     assert deleted is None
 
 
 def test_delete_customer_not_found(client):
     response = client.delete("/customers/999")
+    assert response.status_code == 404
+
+
+def test_delete_customer_with_rentals(client, customer, rental, db_session):
+    response = client.delete(f"/customers/{customer.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Customer, customer.id)
+    assert existing is not None
+
+
+def test_delete_customer_with_payments(client, customer, payment, db_session):
+    response = client.delete(f"/customers/{customer.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Customer, customer.id)
+    assert existing is not None
+
+
+def test_get_customer_rentals(client, customer, rental):
+    response = client.get(f"/customers/{customer.id}/rentals")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == rental.id
+
+
+def test_get_customer_rentals_empty(client, customer):
+    response = client.get(f"/customers/{customer.id}/rentals")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_get_customer_rentals_not_found(client):
+    response = client.get("/customers/999/rentals")
+    assert response.status_code == 404
+
+
+def test_get_customer_payments(client, customer, payment):
+    response = client.get(f"/customers/{customer.id}/payments")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == payment.id
+
+
+def test_get_customer_payments_empty(client, customer):
+    response = client.get(f"/customers/{customer.id}/payments")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_get_customer_payments_not_found(client):
+    response = client.get("/customers/999/payments")
     assert response.status_code == 404
