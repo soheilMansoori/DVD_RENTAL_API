@@ -2,35 +2,25 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Path, status
 
+from app.category.dependency import get_current_category
+from app.category.schema import CategoryResponseSchema
 from app.category.service import CategoryService
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
-from app.film.service import FilmService
+from app.film.dependency import get_current_film
 
 from .schema import FilmCategoryResponseSchema
 from .service import FilmCategoryService
 
-
-def check_film_exists(
-    film_id: Annotated[int, Path(gt=0)],
-    film_service: Annotated[FilmService, Depends(FilmService)],
-):
-    film = film_service.get_by_id(film_id)
-    if not film:
-        raise NotFoundException("film not found")
-
-    return film
-
-
 router = APIRouter(
     prefix="/films/{film_id}/categories",
-    dependencies=[Depends(check_film_exists)],
+    dependencies=[Depends(get_current_film)],
     tags=["Film Categories"],
 )
 
 
-@router.get("/", response_model=PaginatedResponseSchema[FilmCategoryResponseSchema])
+@router.get("/", response_model=PaginatedResponseSchema[CategoryResponseSchema])
 def get_film_categories(
     film_id: Annotated[int, Path(gt=0)],
     pagination: Annotated[Pagination, Depends(Pagination)],
@@ -40,7 +30,9 @@ def get_film_categories(
 
 
 @router.post(
-    "/", response_model=FilmCategoryResponseSchema, status_code=status.HTTP_201_CREATED
+    "/",
+    status_code=status.HTTP_201_CREATED,
+    response_model=FilmCategoryResponseSchema,
 )
 def add_category_to_film(
     film_id: Annotated[int, Path(gt=0)],
@@ -49,7 +41,6 @@ def add_category_to_film(
     film_category_service: Annotated[FilmCategoryService, Depends(FilmCategoryService)],
 ):
     category = category_service.get_by_id(category_id)
-
     if not category:
         raise NotFoundException("category not found")
 
@@ -62,19 +53,17 @@ def add_category_to_film(
     return film_category_service.add_category_to_film(film_id, category_id)
 
 
-@router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{category_id}",
+    dependencies=[Depends(get_current_category)],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_category_from_film(
     film_id: Annotated[int, Path(gt=0)],
     category_id: Annotated[int, Path(gt=0)],
-    category_service: Annotated[CategoryService, Depends()],
-    film_category_service: Annotated[FilmCategoryService, Depends()],
+    film_category_service: Annotated[FilmCategoryService, Depends(FilmCategoryService)],
 ):
-    category = category_service.get_by_id(category_id)
 
-    if not category:
-        raise NotFoundException("category not found")
-
-    result = film_category_service.delete_category_from_film(film_id, category_id)
-
-    if not result:
+    deleted = film_category_service.delete_category_from_film(film_id, category_id)
+    if not deleted:
         raise NotFoundException("category is not assigned to this film")

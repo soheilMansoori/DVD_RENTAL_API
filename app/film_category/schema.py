@@ -3,11 +3,11 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
-class BaseFilmCategorySchema(BaseModel):
+class FilmCategoryBaseSchema(BaseModel):
     film_id: int
     category_id: int
 
 
-class FilmCategoryResponseSchema(BaseFilmCategorySchema):
+class FilmCategoryResponseSchema(FilmCategoryBaseSchema):
     created_at: datetime
     updated_at: datetime

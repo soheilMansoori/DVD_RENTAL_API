@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from app.category.model import Category
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
 
@@ -16,16 +17,18 @@ class FilmCategoryService:
 
     def get_categories_by_film(
         self, film_id: int, pagination: Pagination
-    ) -> PaginatedResponseSchema[FilmCategory]:
-        query = self.db.query(self.model).filter(self.model.film_id == film_id)
+    ) -> PaginatedResponseSchema[Category]:
+        query = (
+            self.db.query(Category)
+            .join(FilmCategory, FilmCategory.category_id == Category.id)
+            .filter(FilmCategory.film_id == film_id)
+        )
 
         total = query.count()
         offset = (pagination.page - 1) * pagination.size
+
         items = (
-            query.order_by(self.model.category_id)
-            .limit(pagination.size)
-            .offset(offset)
-            .all()
+            query.order_by(Category.name).offset(offset).limit(pagination.size).all()
         )
 
         return PaginatedResponseSchema(
@@ -62,12 +65,12 @@ class FilmCategoryService:
         return film_category
 
     def is_category_in_film(self, film_id: int, category_id: int) -> bool:
-        exists = (
+        return (
             self.db.query(self.model)
             .filter(
                 self.model.film_id == film_id,
                 self.model.category_id == category_id,
             )
-            .one_or_none()
+            .first()
+            is not None
         )
-        return exists is not None
