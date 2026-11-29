@@ -1,7 +1,7 @@
 from app.film_actor.model import FilmActor
 
 
-def test_get_film_actors(client, film, film_actor):
+def test_get_film_actors(client, film, actor, film_actor):
     response = client.get(f"/films/{film.id}/actors")
     assert response.status_code == 200
 
@@ -12,6 +12,16 @@ def test_get_film_actors(client, film, film_actor):
     assert "size" in data
     assert data["total"] == 1
     assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == actor.id
+
+
+def test_get_film_actors_empty(client, film):
+    response = client.get(f"/films/{film.id}/actors")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
 
 
 def test_get_film_actors_film_not_found(client):
@@ -59,16 +69,21 @@ def test_delete_actor_from_film(client, film, actor, film_actor, db_session):
     response = client.delete(f"/films/{film.id}/actors/{actor.id}")
     assert response.status_code == 204
 
-    # check the relation is really deleted
+    # Check relation is really deleted
     relation = db_session.get(FilmActor, (actor.id, film.id))
     assert relation is None
 
 
-def test_delete_actor_from_film_not_found(client, film):
-    response = client.delete(f"/films/{film.id}/actors/999")
+def test_delete_actor_from_film_not_found(client, film, actor):
+    response = client.delete(f"/films/{film.id}/actors/{actor.id}")
     assert response.status_code == 404
 
 
 def test_delete_actor_from_film_film_not_found(client, actor):
     response = client.delete(f"/films/999/actors/{actor.id}")
+    assert response.status_code == 404
+
+
+def test_delete_actor_from_film_actor_not_found(client, film):
+    response = client.delete(f"/films/{film.id}/actors/999")
     assert response.status_code == 404
