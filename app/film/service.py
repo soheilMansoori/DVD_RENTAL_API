@@ -3,8 +3,6 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
-from app.actor.model import Actor
-from app.category.model import Category
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
 from app.film_actor.model import FilmActor
@@ -122,53 +120,6 @@ class FilmService:
         self.db.delete(film)
         self.db.commit()
         return film
-
-    def get_actors_by_film(
-        self, film_id: int, pagination: Pagination
-    ) -> PaginatedResponseSchema[Actor]:
-        query = (
-            self.db.query(Actor)
-            .join(FilmActor, FilmActor.actor_id == Actor.id)
-            .filter(FilmActor.film_id == film_id)
-        )
-
-        total = query.count()
-        offset = (pagination.page - 1) * pagination.size
-        items = (
-            query.order_by(Actor.last_name, Actor.first_name)
-            .offset(offset)
-            .limit(pagination.size)
-            .all()
-        )
-
-        return PaginatedResponseSchema(
-            items=items,
-            total=total,
-            page=pagination.page,
-            size=pagination.size,
-        )
-
-    def get_categories_by_film(
-        self, film_id: int, pagination: Pagination
-    ) -> PaginatedResponseSchema[Category]:
-        query = (
-            self.db.query(Category)
-            .join(FilmCategory, FilmCategory.category_id == Category.id)
-            .filter(FilmCategory.film_id == film_id)
-        )
-
-        total = query.count()
-        offset = (pagination.page - 1) * pagination.size
-        items = (
-            query.order_by(Category.name).offset(offset).limit(pagination.size).all()
-        )
-
-        return PaginatedResponseSchema(
-            items=items,
-            total=total,
-            page=pagination.page,
-            size=pagination.size,
-        )
 
     def get_inventories_by_film(
         self, film_id: int, pagination: Pagination

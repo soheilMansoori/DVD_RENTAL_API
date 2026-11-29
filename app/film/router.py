@@ -2,8 +2,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, status
 
-from app.actor.schema import ActorResponseSchema
-from app.category.schema import CategoryResponseSchema
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
@@ -103,32 +101,6 @@ def delete_film_by_id(
     film_id: Annotated[int, Path(gt=0)],
 ):
     film_service.delete(film_id)
-
-
-@router.get(
-    "/{film_id}/actors",
-    dependencies=[Depends(get_current_film)],
-    response_model=PaginatedResponseSchema[ActorResponseSchema],
-)
-def get_film_actors(
-    film_id: Annotated[int, Path(gt=0)],
-    pagination: Annotated[Pagination, Depends(Pagination)],
-    film_service: Annotated[FilmService, Depends(FilmService)],
-):
-    return film_service.get_actors_by_film(film_id, pagination)
-
-
-@router.get(
-    "/{film_id}/categories",
-    dependencies=[Depends(get_current_film)],
-    response_model=PaginatedResponseSchema[CategoryResponseSchema],
-)
-def get_film_categories(
-    film_id: Annotated[int, Path(gt=0)],
-    pagination: Annotated[Pagination, Depends(Pagination)],
-    film_service: Annotated[FilmService, Depends(FilmService)],
-):
-    return film_service.get_categories_by_film(film_id, pagination)
 
 
 @router.get(
