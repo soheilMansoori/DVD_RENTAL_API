@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from app.actor.model import Actor
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
 
@@ -16,15 +17,20 @@ class FilmActorService:
 
     def get_actors_by_film(
         self, film_id: int, pagination: Pagination
-    ) -> PaginatedResponseSchema[FilmActor]:
-        query = self.db.query(self.model).filter(self.model.film_id == film_id)
+    ) -> PaginatedResponseSchema[Actor]:
+        query = (
+            self.db.query(Actor)
+            .join(FilmActor, FilmActor.actor_id == Actor.id)
+            .filter(FilmActor.film_id == film_id)
+        )
 
         total = query.count()
         offset = (pagination.page - 1) * pagination.size
+
         items = (
-            query.order_by(self.model.actor_id)
-            .limit(pagination.size)
+            query.order_by(Actor.last_name, Actor.first_name)
             .offset(offset)
+            .limit(pagination.size)
             .all()
         )
 
@@ -45,7 +51,10 @@ class FilmActorService:
     def delete_actor_from_film(self, film_id: int, actor_id: int) -> FilmActor | None:
         film_actor = (
             self.db.query(self.model)
-            .filter(self.model.film_id == film_id, self.model.actor_id == actor_id)
+            .filter(
+                self.model.film_id == film_id,
+                self.model.actor_id == actor_id,
+            )
             .one_or_none()
         )
 
@@ -57,9 +66,12 @@ class FilmActorService:
         return film_actor
 
     def is_actor_in_film(self, film_id: int, actor_id: int) -> bool:
-        exists = (
+        return (
             self.db.query(self.model)
-            .filter(self.model.film_id == film_id, self.model.actor_id == actor_id)
-            .one_or_none()
+            .filter(
+                self.model.film_id == film_id,
+                self.model.actor_id == actor_id,
+            )
+            .first()
+            is not None
         )
-        return exists is not None
