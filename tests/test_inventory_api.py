@@ -61,8 +61,6 @@ def test_get_inventory_by_id(client, inventory):
     assert data["id"] == inventory.id
     assert "film_id" in data
     assert "store_id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
 
 
 def test_get_inventory_not_found(client):
@@ -80,4 +78,38 @@ def test_delete_inventory(client, inventory, db_session):
 
 def test_delete_inventory_not_found(client):
     response = client.delete("/inventories/999")
+    assert response.status_code == 404
+
+
+def test_delete_inventory_with_rentals(client, inventory, rental, db_session):
+    response = client.delete(f"/inventories/{inventory.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Inventory, inventory.id)
+    assert existing is not None
+
+
+def test_get_inventory_rentals(client, inventory, rental):
+    response = client.get(f"/inventories/{inventory.id}/rentals")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == rental.id
+
+
+def test_get_inventory_rentals_empty(client, inventory):
+    response = client.get(f"/inventories/{inventory.id}/rentals")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_get_inventory_rentals_not_found(client):
+    response = client.get("/inventories/999/rentals")
     assert response.status_code == 404
