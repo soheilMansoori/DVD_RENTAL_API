@@ -6,10 +6,14 @@ from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
 from app.film.service import FilmService
+from app.rental.schema import RentalResponseSchema
 from app.store.service import StoreService
 
+from .dependency import get_current_inventory
+from .model import Inventory
 from .schema import (
     CreateInventorySchema,
+    InventoryDetailResponseSchema,
     InventoryFiltersSchema,
     InventoryResponseSchema,
 )
@@ -36,12 +40,10 @@ def create_inventory(
     store_service: Annotated[StoreService, Depends(StoreService)],
     data: CreateInventorySchema,
 ):
-    # validate film
     film = film_service.get_by_id(data.film_id)
     if not film:
         raise NotFoundException("film not found")
 
-    # validate store
     store = store_service.get_by_id(data.store_id)
     if not store:
         raise NotFoundException("store not found")
@@ -49,22 +51,33 @@ def create_inventory(
     return inventory_service.create(data)
 
 
-@router.get("/{inventory_id}", response_model=InventoryResponseSchema)
+@router.get("/{inventory_id}", response_model=InventoryDetailResponseSchema)
 def get_inventory_by_id(
-    inventory_service: Annotated[InventoryService, Depends(InventoryService)],
-    inventory_id: Annotated[int, Path(gt=0)],
+    inventory: Annotated[Inventory, Depends(get_current_inventory)],
 ):
-    inventory = inventory_service.get_by_id(inventory_id)
-    if not inventory:
-        raise NotFoundException()
     return inventory
 
 
-@router.delete("/{inventory_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{inventory_id}",
+    dependencies=[Depends(get_current_inventory)],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_inventory_by_id(
     inventory_service: Annotated[InventoryService, Depends(InventoryService)],
     inventory_id: Annotated[int, Path(gt=0)],
 ):
-    result = inventory_service.delete(inventory_id)
-    if not result:
-        raise NotFoundException()
+    inventory_service.delete(inventory_id)
+
+
+@router.get(
+    "/{inventory_id}/rentals",
+    dependencies=[Depends(get_current_inventory)],
+    response_model=PaginatedResponseSchema[RentalResponseSchema],
+)
+def get_inventory_rentals(
+    inventory_id: Annotated[int, Path(gt=0)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
+    inventory_service: Annotated[InventoryService, Depends(InventoryService)],
+):
+    return inventory_service.get_rentals_by_inventory(inventory_id, pagination)

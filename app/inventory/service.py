@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import Depends
-from sqlalchemy.orm import Session
+from fastapi import Depends, HTTPException, status
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
+from app.rental.model import Rental
 
 from .model import Inventory
 from .schema import CreateInventorySchema, InventoryFiltersSchema
@@ -40,7 +41,15 @@ class InventoryService:
         )
 
     def get_by_id(self, inventory_id: int) -> Inventory | None:
-        return self.db.query(self.model).filter_by(id=inventory_id).one_or_none()
+        return (
+            self.db.query(self.model)
+            .options(
+                joinedload(self.model.film),
+                joinedload(self.model.store),
+            )
+            .filter_by(id=inventory_id)
+            .one_or_none()
+        )
 
     def create(self, data: CreateInventorySchema) -> Inventory:
         inventory = self.model(**data.model_dump())
@@ -54,6 +63,34 @@ class InventoryService:
         if not inventory:
             return None
 
+        if (
+            self.db.query(Rental).filter(Rental.inventory_id == inventory_id).count()
+            > 0
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="cannot delete inventory that has rentals",
+            )
+
         self.db.delete(inventory)
         self.db.commit()
         return inventory
+
+    def get_rentals_by_inventory(
+        self, inventory_id: int, pagination: Pagination
+    ) -> PaginatedResponseSchema[Rental]:
+        query = self.db.query(Rental).filter(Rental.inventory_id == inventory_id)
+
+        total = query.count()
+        offset = (pagination.page - 1) * pagination.size
+
+        items = (
+            query.order_by(Rental.id.desc()).offset(offset).limit(pagination.size).all()
+        )
+
+        return PaginatedResponseSchema(
+            items=items,
+            total=total,
+            page=pagination.page,
+            size=pagination.size,
+        )
