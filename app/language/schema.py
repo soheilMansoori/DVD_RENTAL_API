@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 
-class BaseLanguageSchema(BaseModel):
+class LanguageBaseSchema(BaseModel):
     name: str = Field(
         ...,
         min_length=2,
@@ -13,11 +13,16 @@ class BaseLanguageSchema(BaseModel):
     )
 
 
-class CreateLanguageSchema(BaseLanguageSchema):
+class CreateLanguageSchema(LanguageBaseSchema):
     pass
 
 
-class LanguageResponseSchema(BaseLanguageSchema):
+class LanguageFiltersSchema(BaseModel):
+    name: str | None = None
+
+
+class LanguageResponseSchema(BaseModel):
     id: int
+    name: str
     created_at: datetime
     updated_at: datetime
