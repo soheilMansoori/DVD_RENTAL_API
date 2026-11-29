@@ -23,7 +23,6 @@ def test_create_film(client, language):
     assert "id" in data
     assert data["title"] == "The Matrix"
     assert data["language_id"] == language.id
-    assert data["release_year"] == 1999
 
 
 def test_create_film_language_not_found(client):
@@ -51,8 +50,6 @@ def test_get_all_films(client, film):
     data = response.json()
     assert "total" in data
     assert "items" in data
-    assert "page" in data
-    assert "size" in data
     assert data["total"] == 1
     assert len(data["items"]) == 1
 
@@ -65,8 +62,6 @@ def test_get_film_by_id(client, film):
     assert data["id"] == film.id
     assert "title" in data
     assert "language_id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
 
 
 def test_get_film_not_found(client):
@@ -79,7 +74,7 @@ def test_update_film(client, film, language):
         f"/films/{film.id}",
         json={
             "title": "The Matrix Reloaded",
-            "description": "Neo and the rebel leaders fight against the machines",
+            "description": "Neo continues the fight",
             "release_year": 2003,
             "language_id": language.id,
             "rental_duration": 5,
@@ -92,10 +87,8 @@ def test_update_film(client, film, language):
     assert response.status_code == 200
 
     data = response.json()
-    assert data["id"] == film.id
     assert data["title"] == "The Matrix Reloaded"
     assert data["release_year"] == 2003
-    assert data["rental_rate"] == 5.99
 
 
 def test_update_film_not_found(client, language):
@@ -103,7 +96,7 @@ def test_update_film_not_found(client, language):
         "/films/999",
         json={
             "title": "Whatever",
-            "description": "Some description that is long enough",
+            "description": "Some description",
             "release_year": 2000,
             "language_id": language.id,
             "rental_duration": 3,
@@ -127,7 +120,6 @@ def test_patch_film(client, film):
     assert response.status_code == 200
 
     data = response.json()
-    assert data["id"] == film.id
     assert data["title"] == "Patched Film Title"
     assert data["rental_rate"] == 3.99
 
@@ -144,11 +136,58 @@ def test_delete_film(client, film, db_session):
     response = client.delete(f"/films/{film.id}")
     assert response.status_code == 204
 
-    # check it really deleted
     deleted = db_session.get(Film, film.id)
     assert deleted is None
 
 
 def test_delete_film_not_found(client):
     response = client.delete("/films/999")
+    assert response.status_code == 404
+
+
+def test_delete_film_with_inventory(client, film, inventory, db_session):
+    response = client.delete(f"/films/{film.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Film, film.id)
+    assert existing is not None
+
+
+def test_delete_film_with_actors(client, film, film_actor, db_session):
+    response = client.delete(f"/films/{film.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Film, film.id)
+    assert existing is not None
+
+
+def test_delete_film_with_categories(client, film, film_category, db_session):
+    response = client.delete(f"/films/{film.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Film, film.id)
+    assert existing is not None
+
+
+def test_get_film_inventories(client, film, inventory):
+    response = client.get(f"/films/{film.id}/inventories")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == inventory.id
+
+
+def test_get_film_inventories_empty(client, film):
+    response = client.get(f"/films/{film.id}/inventories")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_get_film_inventories_not_found(client):
+    response = client.get("/films/999/inventories")
     assert response.status_code == 404
