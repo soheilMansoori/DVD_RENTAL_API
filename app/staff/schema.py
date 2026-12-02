@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, EmailStr, Field
 
+if TYPE_CHECKING:
+    from app.address.schema import AddressResponseSchema
+    from app.store.schema import StoreResponseSchema
 
-class BaseStaffSchema(BaseModel):
+
+class StaffBaseSchema(BaseModel):
     first_name: str = Field(..., max_length=45)
     last_name: str = Field(..., max_length=45)
     username: str = Field(..., max_length=16)
@@ -15,11 +20,11 @@ class BaseStaffSchema(BaseModel):
     store_id: int = Field(..., gt=0)
 
 
-class CreateStaffSchema(BaseStaffSchema):
+class CreateStaffSchema(StaffBaseSchema):
     pass
 
 
-class UpdatedStaffSchema(BaseStaffSchema):
+class UpdatedStaffSchema(StaffBaseSchema):
     pass
 
 
@@ -44,7 +49,31 @@ class StaffFiltersSchema(BaseModel):
     store_id: int | None = Field(None, gt=0)
 
 
-class StaffResponseSchema(BaseStaffSchema):
+class StaffBaseResponseSchema(BaseModel):
     id: int
+    first_name: str
+    last_name: str
+    username: str
+    email: str | None
+    password: str | None
+    active: bool
+    address_id: int
+    store_id: int
     created_at: datetime
     updated_at: datetime
+
+
+class StaffResponseSchema(StaffBaseResponseSchema):
+    pass
+
+
+class StaffDetailResponseSchema(StaffBaseResponseSchema):
+    address: AddressResponseSchema | None
+    store: StoreResponseSchema | None
+
+
+from app.address.schema import AddressResponseSchema
+from app.store.schema import StoreResponseSchema
+
+AddressResponseSchema.model_rebuild()
+StoreResponseSchema.model_rebuild()

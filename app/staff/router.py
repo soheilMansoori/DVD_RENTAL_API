@@ -6,11 +6,16 @@ from app.address.service import AddressService
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
+from app.payment.schema import PaymentResponseSchema
+from app.rental.schema import RentalResponseSchema
 from app.store.service import StoreService
 
+from .dependency import get_current_staff
+from .model import Staff
 from .schema import (
     CreateStaffSchema,
     PatchStaffSchema,
+    StaffDetailResponseSchema,
     StaffFiltersSchema,
     StaffResponseSchema,
     UpdatedStaffSchema,
@@ -46,48 +51,21 @@ def create_staff(
     if not store:
         raise NotFoundException("store not found")
 
-    staff = staff_service.create(data)
-    return staff
+    return staff_service.create(data)
 
 
-@router.get("/{staff_id}", response_model=StaffResponseSchema)
+@router.get("/{staff_id}", response_model=StaffDetailResponseSchema)
 def get_staff_by_id(
-    staff_service: Annotated[StaffService, Depends(StaffService)],
-    staff_id: Annotated[int, Path(gt=0)],
+    staff: Annotated[Staff, Depends(get_current_staff)],
 ):
-    staff = staff_service.get_by_id(staff_id)
-    if not staff:
-        raise NotFoundException()
-
     return staff
 
 
-@router.patch("/{staff_id}", response_model=StaffResponseSchema)
-def patch_staff_by_id(
-    staff_service: Annotated[StaffService, Depends(StaffService)],
-    address_service: Annotated[AddressService, Depends(AddressService)],
-    store_service: Annotated[StoreService, Depends(StoreService)],
-    staff_id: Annotated[int, Path(gt=0)],
-    data: PatchStaffSchema,
-):
-    staff = staff_service.get_by_id(staff_id)
-    if not staff:
-        raise NotFoundException()
-
-    if data.address_id:
-        address = address_service.get_by_id(data.address_id)
-        if not address:
-            raise NotFoundException("address not found")
-
-    if data.store_id:
-        store = store_service.get_by_id(data.store_id)
-        if not store:
-            raise NotFoundException("store not found")
-
-    return staff_service.patch(staff_id, data)
-
-
-@router.put("/{staff_id}", response_model=StaffResponseSchema)
+@router.put(
+    "/{staff_id}",
+    dependencies=[Depends(get_current_staff)],
+    response_model=StaffResponseSchema,
+)
 def update_staff_by_id(
     staff_service: Annotated[StaffService, Depends(StaffService)],
     address_service: Annotated[AddressService, Depends(AddressService)],
@@ -95,10 +73,6 @@ def update_staff_by_id(
     staff_id: Annotated[int, Path(gt=0)],
     data: UpdatedStaffSchema,
 ):
-    staff = staff_service.get_by_id(staff_id)
-    if not staff:
-        raise NotFoundException()
-
     address = address_service.get_by_id(data.address_id)
     if not address:
         raise NotFoundException("address not found")
@@ -110,11 +84,64 @@ def update_staff_by_id(
     return staff_service.update(staff_id, data)
 
 
-@router.delete("/{staff_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.patch(
+    "/{staff_id}",
+    dependencies=[Depends(get_current_staff)],
+    response_model=StaffResponseSchema,
+)
+def patch_staff_by_id(
+    staff_service: Annotated[StaffService, Depends(StaffService)],
+    address_service: Annotated[AddressService, Depends(AddressService)],
+    store_service: Annotated[StoreService, Depends(StoreService)],
+    staff_id: Annotated[int, Path(gt=0)],
+    data: PatchStaffSchema,
+):
+    if data.address_id is not None:
+        address = address_service.get_by_id(data.address_id)
+        if not address:
+            raise NotFoundException("address not found")
+
+    if data.store_id is not None:
+        store = store_service.get_by_id(data.store_id)
+        if not store:
+            raise NotFoundException("store not found")
+
+    return staff_service.patch(staff_id, data)
+
+
+@router.delete(
+    "/{staff_id}",
+    dependencies=[Depends(get_current_staff)],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_staff_by_id(
     staff_service: Annotated[StaffService, Depends(StaffService)],
     staff_id: Annotated[int, Path(gt=0)],
 ):
-    result = staff_service.delete(staff_id)
-    if not result:
-        raise NotFoundException()
+    staff_service.delete(staff_id)
+
+
+@router.get(
+    "/{staff_id}/rentals",
+    dependencies=[Depends(get_current_staff)],
+    response_model=PaginatedResponseSchema[RentalResponseSchema],
+)
+def get_staff_rentals(
+    staff_id: Annotated[int, Path(gt=0)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
+    staff_service: Annotated[StaffService, Depends(StaffService)],
+):
+    return staff_service.get_rentals_by_staff(staff_id, pagination)
+
+
+@router.get(
+    "/{staff_id}/payments",
+    dependencies=[Depends(get_current_staff)],
+    response_model=PaginatedResponseSchema[PaymentResponseSchema],
+)
+def get_staff_payments(
+    staff_id: Annotated[int, Path(gt=0)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
+    staff_service: Annotated[StaffService, Depends(StaffService)],
+):
+    return staff_service.get_payments_by_staff(staff_id, pagination)
