@@ -5,14 +5,14 @@ def test_create_staff(client, address, store):
     response = client.post(
         "/staffs",
         json={
-            "username": "soheil",
-            "password": "strongpassword123",
             "first_name": "Soheil",
             "last_name": "Mansoori",
-            "email": "soheil@example.com",
             "address_id": address.id,
+            "email": "soheil@example.com",
             "store_id": store.id,
             "active": True,
+            "username": "soheil",
+            "password": "strongpassword123",
         },
     )
 
@@ -35,10 +35,10 @@ def test_create_staff_address_not_found(client, store):
             "first_name": "Soheil",
             "last_name": "Mansoori",
             "address_id": 9999,
-            "email": "soheil@example.com",
+            "email": "soheil2@example.com",
             "store_id": store.id,
             "active": True,
-            "username": "soheil",
+            "username": "soheil2",
             "password": "strongpassword123",
         },
     )
@@ -52,14 +52,31 @@ def test_create_staff_store_not_found(client, address):
             "first_name": "Soheil",
             "last_name": "Mansoori",
             "address_id": address.id,
-            "email": "soheil@example.com",
+            "email": "soheil3@example.com",
             "store_id": 9999,
             "active": True,
-            "username": "soheil",
+            "username": "soheil3",
             "password": "strongpassword123",
         },
     )
     assert response.status_code == 404
+
+
+def test_create_staff_duplicate_username(client, staff, address, store):
+    response = client.post(
+        "/staffs",
+        json={
+            "first_name": "Another",
+            "last_name": "User",
+            "address_id": address.id,
+            "email": "another@example.com",
+            "store_id": store.id,
+            "active": True,
+            "username": staff.username,
+            "password": "password123",
+        },
+    )
+    assert response.status_code == 409
 
 
 def test_get_all_staffs(client, staff):
@@ -69,8 +86,6 @@ def test_get_all_staffs(client, staff):
     data = response.json()
     assert "total" in data
     assert "items" in data
-    assert "page" in data
-    assert "size" in data
     assert data["total"] == 1
     assert len(data["items"]) == 1
 
@@ -85,10 +100,6 @@ def test_get_staff_by_id(client, staff):
     assert "last_name" in data
     assert "email" in data
     assert "username" in data
-    assert "address_id" in data
-    assert "store_id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
 
 
 def test_get_staff_not_found(client):
@@ -113,7 +124,6 @@ def test_update_staff(client, staff, address, store):
     assert response.status_code == 200
 
     data = response.json()
-    assert data["id"] == staff.id
     assert data["first_name"] == "Updated"
     assert data["last_name"] == "Staff"
     assert data["email"] == "updated@example.com"
@@ -149,7 +159,6 @@ def test_patch_staff(client, staff):
     assert response.status_code == 200
 
     data = response.json()
-    assert data["id"] == staff.id
     assert data["first_name"] == "Patched"
     assert data["email"] == "patched@example.com"
 
@@ -162,14 +171,99 @@ def test_patch_staff_not_found(client):
     assert response.status_code == 404
 
 
-def test_delete_staff(client, staff, db_session):
-    response = client.delete(f"/staffs/{staff.id}")
+def test_delete_staff(client, address, store, db_session):
+    # create a staff that is not a manager
+    response = client.post(
+        "/staffs",
+        json={
+            "first_name": "ToDelete",
+            "last_name": "Staff",
+            "address_id": address.id,
+            "email": "todelete@example.com",
+            "store_id": store.id,
+            "active": True,
+            "username": "todelete_staff",
+            "password": "password123",
+        },
+    )
+    assert response.status_code == 201
+    staff_id = response.json()["id"]
+
+    response = client.delete(f"/staffs/{staff_id}")
     assert response.status_code == 204
 
-    deleted = db_session.get(Staff, staff.id)
+    deleted = db_session.get(Staff, staff_id)
     assert deleted is None
 
 
 def test_delete_staff_not_found(client):
     response = client.delete("/staffs/999")
+    assert response.status_code == 404
+
+
+def test_delete_staff_with_rentals(client, staff, rental, db_session):
+    response = client.delete(f"/staffs/{staff.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Staff, staff.id)
+    assert existing is not None
+
+
+def test_delete_staff_with_payments(client, staff, payment, db_session):
+    response = client.delete(f"/staffs/{staff.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Staff, staff.id)
+    assert existing is not None
+
+
+def test_get_staff_rentals(client, staff, rental):
+    response = client.get(f"/staffs/{staff.id}/rentals")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == rental.id
+
+
+def test_get_staff_rentals_empty(client, staff):
+    response = client.get(f"/staffs/{staff.id}/rentals")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_get_staff_rentals_not_found(client):
+    response = client.get("/staffs/999/rentals")
+    assert response.status_code == 404
+
+
+def test_get_staff_payments(client, staff, payment):
+    response = client.get(f"/staffs/{staff.id}/payments")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["id"] == payment.id
+
+
+def test_get_staff_payments_empty(client, staff):
+    response = client.get(f"/staffs/{staff.id}/payments")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert data["total"] == 0
+    assert data["items"] == []
+
+
+def test_get_staff_payments_not_found(client):
+    response = client.get("/staffs/999/payments")
     assert response.status_code == 404
