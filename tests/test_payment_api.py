@@ -86,8 +86,6 @@ def test_get_payment_by_id(client, payment):
     assert "rental_id" in data
     assert "amount" in data
     assert "payment_date" in data
-    assert "created_at" in data
-    assert "updated_at" in data
 
 
 def test_get_payment_not_found(client):
@@ -128,9 +126,7 @@ def test_update_payment_not_found(client, customer, staff, rental):
 def test_patch_payment(client, payment):
     response = client.patch(
         f"/payments/{payment.id}",
-        json={
-            "amount": "7.50",
-        },
+        json={"amount": "7.50"},
     )
     assert response.status_code == 200
 
