@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import Depends
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
 from app.core.schemas import PaginatedResponseSchema
@@ -51,7 +51,16 @@ class PaymentService:
         )
 
     def get_by_id(self, payment_id: int) -> Payment | None:
-        return self.db.query(self.model).filter_by(id=payment_id).one_or_none()
+        return (
+            self.db.query(self.model)
+            .options(
+                joinedload(self.model.customer),
+                joinedload(self.model.staff),
+                joinedload(self.model.rental),
+            )
+            .filter_by(id=payment_id)
+            .one_or_none()
+        )
 
     def create(self, data: CreatePaymentSchema) -> Payment:
         payment = self.model(**data.model_dump())

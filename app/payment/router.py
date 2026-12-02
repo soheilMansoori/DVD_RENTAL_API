@@ -9,9 +9,12 @@ from app.customer.service import CustomerService
 from app.rental.service import RentalService
 from app.staff.service import StaffService
 
+from .dependency import get_current_payment
+from .model import Payment
 from .schema import (
     CreatePaymentSchema,
     PatchPaymentSchema,
+    PaymentDetailResponseSchema,
     PaymentFiltersSchema,
     PaymentResponseSchema,
     UpdatePaymentSchema,
@@ -40,17 +43,14 @@ def create_payment(
     rental_service: Annotated[RentalService, Depends(RentalService)],
     data: CreatePaymentSchema,
 ):
-    # validate customer
     customer = customer_service.get_by_id(data.customer_id)
     if not customer:
         raise NotFoundException("customer not found")
 
-    # validate staff
     staff = staff_service.get_by_id(data.staff_id)
     if not staff:
         raise NotFoundException("staff not found")
 
-    # validate rental
     rental = rental_service.get_by_id(data.rental_id)
     if not rental:
         raise NotFoundException("rental not found")
@@ -58,18 +58,18 @@ def create_payment(
     return payment_service.create(data)
 
 
-@router.get("/{payment_id}", response_model=PaymentResponseSchema)
+@router.get("/{payment_id}", response_model=PaymentDetailResponseSchema)
 def get_payment_by_id(
-    payment_service: Annotated[PaymentService, Depends(PaymentService)],
-    payment_id: Annotated[int, Path(gt=0)],
+    payment: Annotated[Payment, Depends(get_current_payment)],
 ):
-    payment = payment_service.get_by_id(payment_id)
-    if not payment:
-        raise NotFoundException()
     return payment
 
 
-@router.put("/{payment_id}", response_model=PaymentResponseSchema)
+@router.put(
+    "/{payment_id}",
+    dependencies=[Depends(get_current_payment)],
+    response_model=PaymentResponseSchema,
+)
 def update_payment_by_id(
     payment_service: Annotated[PaymentService, Depends(PaymentService)],
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
@@ -78,10 +78,6 @@ def update_payment_by_id(
     payment_id: Annotated[int, Path(gt=0)],
     data: UpdatePaymentSchema,
 ):
-    payment = payment_service.get_by_id(payment_id)
-    if not payment:
-        raise NotFoundException()
-
     customer = customer_service.get_by_id(data.customer_id)
     if not customer:
         raise NotFoundException("customer not found")
@@ -97,7 +93,11 @@ def update_payment_by_id(
     return payment_service.update(payment_id, data)
 
 
-@router.patch("/{payment_id}", response_model=PaymentResponseSchema)
+@router.patch(
+    "/{payment_id}",
+    dependencies=[Depends(get_current_payment)],
+    response_model=PaymentResponseSchema,
+)
 def patch_payment_by_id(
     payment_service: Annotated[PaymentService, Depends(PaymentService)],
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
@@ -106,10 +106,6 @@ def patch_payment_by_id(
     payment_id: Annotated[int, Path(gt=0)],
     data: PatchPaymentSchema,
 ):
-    payment = payment_service.get_by_id(payment_id)
-    if not payment:
-        raise NotFoundException()
-
     if data.customer_id is not None:
         customer = customer_service.get_by_id(data.customer_id)
         if not customer:
@@ -128,11 +124,13 @@ def patch_payment_by_id(
     return payment_service.patch(payment_id, data)
 
 
-@router.delete("/{payment_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{payment_id}",
+    dependencies=[Depends(get_current_payment)],
+    status_code=status.HTTP_204_NO_CONTENT,
+)
 def delete_payment_by_id(
     payment_service: Annotated[PaymentService, Depends(PaymentService)],
     payment_id: Annotated[int, Path(gt=0)],
 ):
-    result = payment_service.delete(payment_id)
-    if not result:
-        raise NotFoundException()
+    payment_service.delete(payment_id)
