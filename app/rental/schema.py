@@ -1,9 +1,15 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, Field
 
+if TYPE_CHECKING:
+    from app.customer.schema import CustomerResponseSchema
+    from app.inventory.schema import InventoryResponseSchema
+    from app.staff.schema import StaffResponseSchema
 
-class BaseRentalSchema(BaseModel):
+
+class RentalBaseSchema(BaseModel):
     inventory_id: int = Field(..., gt=0)
     customer_id: int = Field(..., gt=0)
     staff_id: int = Field(..., gt=0)
@@ -16,7 +22,7 @@ class CreateRentalSchema(BaseModel):
     staff_id: int = Field(..., gt=0)
 
 
-class UpdateRentalSchema(BaseRentalSchema):
+class UpdateRentalSchema(RentalBaseSchema):
     pass
 
 
@@ -33,7 +39,7 @@ class RentalFiltersSchema(BaseModel):
     staff_id: int | None = Field(None, gt=0)
 
 
-class RentalResponseSchema(BaseModel):
+class RentalBaseResponseSchema(BaseModel):
     id: int
     rental_date: datetime
     inventory_id: int
@@ -42,3 +48,22 @@ class RentalResponseSchema(BaseModel):
     staff_id: int
     created_at: datetime
     updated_at: datetime
+
+
+class RentalResponseSchema(RentalBaseResponseSchema):
+    pass
+
+
+class RentalDetailResponseSchema(RentalBaseResponseSchema):
+    inventory: InventoryResponseSchema | None
+    customer: CustomerResponseSchema | None
+    staff: StaffResponseSchema | None
+
+
+from app.customer.schema import CustomerResponseSchema
+from app.inventory.schema import InventoryResponseSchema
+from app.staff.schema import StaffResponseSchema
+
+CustomerResponseSchema.model_rebuild()
+InventoryResponseSchema.model_rebuild()
+StaffResponseSchema.model_rebuild()
