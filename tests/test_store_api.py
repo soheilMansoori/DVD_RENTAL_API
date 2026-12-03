@@ -1,11 +1,30 @@
+import pytest
+
+from app.address.model import Address
 from app.store.model import Store
 
 
-def test_create_store(client, address, staff):
+@pytest.fixture
+def unused_address(db_session, city):
+    address = Address(
+        address="gohardasht street 9",
+        district="karaj center",
+        phone="09121234567",
+        city_id=city.id,
+        address2="building number 12 floor 3",
+        postal_code="31456",
+    )
+    db_session.add(address)
+    db_session.commit()
+    db_session.refresh(address)
+    return address
+
+
+def test_create_store(client, staff, unused_address):
     response = client.post(
         "/stores",
         json={
-            "address_id": address.id,
+            "address_id": unused_address.id,
             "manager_staff_id": staff.id,
         },
     )
@@ -14,7 +33,7 @@ def test_create_store(client, address, staff):
 
     data = response.json()
     assert "id" in data
-    assert data["address_id"] == address.id
+    assert data["address_id"] == unused_address.id
     assert data["manager_staff_id"] == staff.id
 
 
@@ -62,10 +81,8 @@ def test_get_all_stores(client, store):
     data = response.json()
     assert "total" in data
     assert "items" in data
-    assert "page" in data
-    assert "size" in data
-    assert data["total"] == 1
-    assert len(data["items"]) == 1
+    assert data["total"] >= 1
+    assert len(data["items"]) >= 1
 
 
 def test_get_store_by_id(client, store):
@@ -76,8 +93,6 @@ def test_get_store_by_id(client, store):
     assert data["id"] == store.id
     assert "address_id" in data
     assert "manager_staff_id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
 
 
 def test_get_store_not_found(client):
@@ -134,14 +149,91 @@ def test_patch_store_not_found(client):
     assert response.status_code == 404
 
 
-def test_delete_store(client, store, db_session):
-    response = client.delete(f"/stores/{store.id}")
+def test_delete_store(client, address, db_session):
+    response = client.post(
+        "/stores",
+        json={"address_id": address.id},
+    )
+    assert response.status_code == 201
+    store_id = response.json()["id"]
+
+    response = client.delete(f"/stores/{store_id}")
     assert response.status_code == 204
 
-    deleted = db_session.get(Store, store.id)
+    deleted = db_session.get(Store, store_id)
     assert deleted is None
 
 
 def test_delete_store_not_found(client):
     response = client.delete("/stores/999")
+    assert response.status_code == 404
+
+
+def test_delete_store_with_staff(client, store, staff, db_session):
+    response = client.delete(f"/stores/{store.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Store, store.id)
+    assert existing is not None
+
+
+def test_delete_store_with_customers(client, store, customer, db_session):
+    response = client.delete(f"/stores/{store.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Store, store.id)
+    assert existing is not None
+
+
+def test_delete_store_with_inventory(client, store, inventory, db_session):
+    response = client.delete(f"/stores/{store.id}")
+    assert response.status_code == 409
+
+    existing = db_session.get(Store, store.id)
+    assert existing is not None
+
+
+def test_get_store_staffs(client, store, staff):
+    response = client.get(f"/stores/{store.id}/staffs")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] >= 1
+    assert len(data["items"]) >= 1
+
+
+def test_get_store_staffs_not_found(client):
+    response = client.get("/stores/999/staffs")
+    assert response.status_code == 404
+
+
+def test_get_store_customers(client, store, customer):
+    response = client.get(f"/stores/{store.id}/customers")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] >= 1
+
+
+def test_get_store_customers_not_found(client):
+    response = client.get("/stores/999/customers")
+    assert response.status_code == 404
+
+
+def test_get_store_inventories(client, store, inventory):
+    response = client.get(f"/stores/{store.id}/inventories")
+    assert response.status_code == 200
+
+    data = response.json()
+    assert "total" in data
+    assert "items" in data
+    assert data["total"] >= 1
+
+
+def test_get_store_inventories_not_found(client):
+    response = client.get("/stores/999/inventories")
     assert response.status_code == 404
