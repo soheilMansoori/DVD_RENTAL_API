@@ -1,10 +1,7 @@
 from contextlib import asynccontextmanager
-from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import FastAPI
 from fastapi_offline import FastAPIOffline
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
 from sqlalchemy.sql import text
 
 from app.actor.router import router as actor_router
@@ -12,7 +9,6 @@ from app.address.router import router as address_router
 from app.category.router import router as category_router
 from app.city.router import router as city_router
 from app.core.database import engine
-from app.core.dependencies import get_db
 from app.country.router import router as country_router
 from app.customer.router import router as customer_router
 from app.film.router import router as film_router
@@ -44,30 +40,58 @@ async def lifespan(app: FastAPI):
     print("database connections closed")
 
 
+description = """
+## DVD Rental API
+
+A complete RESTful API for managing a DVD Rental system
+
+### Features
+- Full CRUD operations for all main entities
+- Nested relationship endpoints
+- Pagination & filtering
+- Proper validation and foreign key checks
+- Delete protection for related data
+- Offline OpenAPI docs support
+
+### Tech Stack
+- **Framework:** FastAPI
+- **ORM:** SQLAlchemy
+- **Database:** PostgreSQL (psycopg)
+- **Migrations:** Alembic
+- **Validation:** Pydantic
+- **Settings:** pydantic-settings + python-dotenv
+- **Docs:** Swagger & Redoc
+
+### Author
+**Soheil Mansoori**
+
+### Main Resources
+- Actors, Films, Categories, Languages
+- Countries, Cities, Addresses
+- Stores, Staff, Customers
+- Inventories, Rentals, Payments
+"""
+
 app = FastAPIOffline(
-    title="DVD_RENTAL_API",
-    description="dvd_rental _api created by fastapi and postgres",
+    title="DVD Rental API",
+    description=description,
     version="1.0.0",
+    contact={
+        "name": "soheil mansoori",
+        "email": "soheil.mansoori.dev@gmail.com",
+    },
     lifespan=lifespan,
 )
 
 
 @app.get("/", tags=["System"])
 def welcome_message():
-    return {"message": "welcome to FastAPI DVD_RENTAL_API app"}
+    return {"message": "welcome to DVD Rental API"}
 
 
 @app.get("/health", tags=["System"])
-def check_database_health(db: Annotated[Session, Depends(get_db)]):
-    try:
-        result = db.execute(text("SELECT 1")).scalar()
-        return {"database_connected": bool(result)}
-
-    except SQLAlchemyError:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="database service unavailable",
-        )
+def check_server_health() -> bool:
+    return True
 
 
 # routes
