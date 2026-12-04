@@ -16,12 +16,12 @@ def get_current_admin(
 ) -> Admin:
     admin_id = verify_access_token(credentials.credentials)
     if admin_id is None:
-        raise UnauthorizedException(detail="invalid or expired access token")
+        raise UnauthorizedException("invalid or expired access token")
 
     admin = admin_service.get_by_id(admin_id)
 
     if not admin:
-        raise UnauthorizedException(detail="admin not found")
+        raise UnauthorizedException("admin not found")
 
     return admin
 
@@ -30,5 +30,5 @@ def get_current_super_admin(
     current_admin: Annotated[Admin, Depends(get_current_admin)],
 ) -> Admin:
     if not current_admin.is_super_admin:
-        raise ForbiddenException(detail="super admin privileges required")
+        raise ForbiddenException("super admin privileges required")
     return current_admin
