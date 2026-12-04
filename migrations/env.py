@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.actor.model import *
 from app.address.model import *
+from app.admin.model import *
 from app.category.model import *
 from app.city.model import *
 from app.core.config import get_settings
