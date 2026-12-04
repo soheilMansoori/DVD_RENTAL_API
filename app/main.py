@@ -6,6 +6,7 @@ from sqlalchemy.sql import text
 
 from app.actor.router import router as actor_router
 from app.address.router import router as address_router
+from app.admin.router import router as admin_router
 from app.category.router import router as category_router
 from app.city.router import router as city_router
 from app.core.database import engine
@@ -95,6 +96,7 @@ def check_server_health() -> bool:
 
 
 # routes
+app.include_router(admin_router)
 app.include_router(actor_router)
 app.include_router(language_router)
 app.include_router(country_router)
