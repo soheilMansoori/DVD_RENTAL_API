@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Path, status
 
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.schemas import PaginatedResponseSchema
 from app.film.schema import FilmResponseSchema
@@ -30,6 +31,7 @@ def get_all_actors(
 
 @router.post(
     "/",
+    dependencies=[Depends(get_current_admin)],
     status_code=status.HTTP_201_CREATED,
     response_model=ActorResponseSchema,
 )
@@ -47,7 +49,7 @@ def get_actor_by_id(actor: Annotated[dict, Depends(get_current_actor)]):
 
 @router.patch(
     "/{actor_id}",
-    dependencies=[Depends(get_current_actor)],
+    dependencies=[Depends(get_current_admin), Depends(get_current_actor)],
     response_model=ActorResponseSchema,
 )
 def patch_actor_by_id(
@@ -60,7 +62,7 @@ def patch_actor_by_id(
 
 @router.put(
     "/{actor_id}",
-    dependencies=[Depends(get_current_actor)],
+    dependencies=[Depends(get_current_admin), Depends(get_current_actor)],
     response_model=ActorResponseSchema,
 )
 def update_actor_by_id(
@@ -73,7 +75,7 @@ def update_actor_by_id(
 
 @router.delete(
     "/{actor_id}",
-    dependencies=[Depends(get_current_actor)],
+    dependencies=[Depends(get_current_admin), Depends(get_current_actor)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_actor_by_id(
