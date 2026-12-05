@@ -1,14 +1,20 @@
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import StaticPool, create_engine
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from app.actor.model import Actor
 from app.address.model import Address
+from app.admin.model import Admin
 from app.category.model import Category
 from app.city.model import City
 from app.core.database import Base
 from app.core.dependencies import get_db
+from app.core.security import (
+    generate_access_token,
+    generate_refresh_token,
+    hash_password,
+)
 from app.country.model import Country
 from app.customer.model import Customer
 from app.film.model import Film
@@ -23,36 +29,60 @@ from app.staff.model import Staff
 from app.store.model import Store
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL,
-    poolclass=StaticPool,
-    connect_args={"check_same_thread": False},
-)
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+SUPER_ADMIN_HASH = hash_password("superpass123")
+NORMAL_ADMIN_HASH = hash_password("adminpass123")
 
 
-@pytest.fixture(scope="function")
-def db_session():
+@pytest.fixture(scope="session")
+def engine():
+    engine = create_engine(
+        SQLALCHEMY_DATABASE_URL,
+        connect_args={"check_same_thread": False},
+    )
     Base.metadata.create_all(bind=engine)
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-        Base.metadata.drop_all(bind=engine)
+    yield engine
+    Base.metadata.drop_all(bind=engine)
+    engine.dispose()
 
 
 @pytest.fixture(scope="function")
-def client(db_session):
+def db_session(engine):
+    connection = engine.connect()
+    transaction = connection.begin()
+    Session = sessionmaker(bind=connection, autocommit=False, autoflush=False)
+    session = Session()
+
+    yield session
+
+    session.close()
+    transaction.rollback()
+    connection.close()
+
+
+@pytest.fixture(scope="function")
+def unauth_client(db_session):
     def override_get_db():
-        try:
-            yield db_session
-        finally:
-            pass
+        yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(scope="function")
+def client(unauth_client, normal_admin_tokens):
+    token = normal_admin_tokens["access_token"]
+    unauth_client.headers["Authorization"] = f"Bearer {token}"
+    yield unauth_client
+    unauth_client.headers.pop("Authorization", None)
+
+
+@pytest.fixture(scope="function")
+def super_client(unauth_client, super_admin_tokens):
+    token = super_admin_tokens["access_token"]
+    unauth_client.headers["Authorization"] = f"Bearer {token}"
+    yield unauth_client
+    unauth_client.headers.pop("Authorization", None)
 
 
 # ---------- useful fixtures ----------
@@ -271,3 +301,49 @@ def payment(db_session, customer, staff, rental):
     db_session.refresh(payment)
 
     return payment
+
+
+@pytest.fixture
+def super_admin(db_session):
+    admin = Admin(
+        email="super@example.com",
+        username="superadmin",
+        password=SUPER_ADMIN_HASH,
+        is_active=True,
+        is_super_admin=True,
+    )
+    db_session.add(admin)
+    db_session.commit()
+    db_session.refresh(admin)
+    return admin
+
+
+@pytest.fixture
+def normal_admin(db_session):
+    admin = Admin(
+        email="admin@example.com",
+        username="normaladmin",
+        password=NORMAL_ADMIN_HASH,
+        is_active=True,
+        is_super_admin=False,
+    )
+    db_session.add(admin)
+    db_session.commit()
+    db_session.refresh(admin)
+    return admin
+
+
+@pytest.fixture
+def super_admin_tokens(super_admin):
+    return {
+        "access_token": generate_access_token(super_admin.id),
+        "refresh_token": generate_refresh_token(super_admin.id),
+    }
+
+
+@pytest.fixture
+def normal_admin_tokens(normal_admin):
+    return {
+        "access_token": generate_access_token(normal_admin.id),
+        "refresh_token": generate_refresh_token(normal_admin.id),
+    }
