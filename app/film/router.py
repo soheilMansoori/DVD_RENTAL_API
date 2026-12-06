@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
@@ -33,7 +34,10 @@ def get_all_films(
 
 
 @router.post(
-    "/", status_code=status.HTTP_201_CREATED, response_model=FilmResponseSchema
+    "/",
+    dependencies=[Depends(get_current_admin)],
+    status_code=status.HTTP_201_CREATED,
+    response_model=FilmResponseSchema,
 )
 def create_film(
     film_service: Annotated[FilmService, Depends(FilmService)],
@@ -56,31 +60,31 @@ def get_film_by_id(
 
 @router.put(
     "/{film_id}",
-    dependencies=[Depends(get_current_film)],
+    dependencies=[Depends(get_current_admin)],
     response_model=FilmResponseSchema,
 )
 def update_film_by_id(
+    film: Annotated[Film, Depends(get_current_film)],
     film_service: Annotated[FilmService, Depends(FilmService)],
     language_service: Annotated[LanguageService, Depends(LanguageService)],
-    film_id: Annotated[int, Path(gt=0)],
     data: UpdateFilmSchema,
 ):
     language = language_service.get_by_id(data.language_id)
     if not language:
         raise NotFoundException("language not found")
 
-    return film_service.update(film_id, data)
+    return film_service.update(film.id, data)
 
 
 @router.patch(
     "/{film_id}",
-    dependencies=[Depends(get_current_film)],
+    dependencies=[Depends(get_current_admin)],
     response_model=FilmResponseSchema,
 )
 def patch_film_by_id(
+    film: Annotated[Film, Depends(get_current_film)],
     film_service: Annotated[FilmService, Depends(FilmService)],
     language_service: Annotated[LanguageService, Depends(LanguageService)],
-    film_id: Annotated[int, Path(gt=0)],
     data: PatchFilmSchema,
 ):
     if data.language_id is not None:
@@ -88,29 +92,29 @@ def patch_film_by_id(
         if not language:
             raise NotFoundException("language not found")
 
-    return film_service.patch(film_id, data)
+    return film_service.patch(film.id, data)
 
 
 @router.delete(
     "/{film_id}",
-    dependencies=[Depends(get_current_film)],
+    dependencies=[Depends(get_current_admin)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_film_by_id(
+    film: Annotated[Film, Depends(get_current_film)],
     film_service: Annotated[FilmService, Depends(FilmService)],
-    film_id: Annotated[int, Path(gt=0)],
 ):
-    film_service.delete(film_id)
+    film_service.delete(film.id)
 
 
 @router.get(
     "/{film_id}/inventories",
-    dependencies=[Depends(get_current_film)],
+    dependencies=[Depends(get_current_admin)],
     response_model=PaginatedResponseSchema[InventoryResponseSchema],
 )
 def get_film_inventories(
-    film_id: Annotated[int, Path(gt=0)],
-    pagination: Annotated[Pagination, Depends(Pagination)],
+    film: Annotated[Film, Depends(get_current_film)],
     film_service: Annotated[FilmService, Depends(FilmService)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
 ):
-    return film_service.get_inventories_by_film(film_id, pagination)
+    return film_service.get_inventories_by_film(film.id, pagination)
