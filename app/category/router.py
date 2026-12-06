@@ -1,12 +1,14 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.schemas import PaginatedResponseSchema
 from app.film.schema import FilmResponseSchema
 
 from .dependency import get_current_category
+from .model import Category
 from .schema import CategoryFiltersSchema, CategoryResponseSchema, CreateCategorySchema
 from .service import CategoryService
 
@@ -23,7 +25,10 @@ def get_all_categories(
 
 
 @router.post(
-    "/", status_code=status.HTTP_201_CREATED, response_model=CategoryResponseSchema
+    "/",
+    dependencies=[Depends(get_current_admin)],
+    status_code=status.HTTP_201_CREATED,
+    response_model=CategoryResponseSchema,
 )
 def create_category(
     category_service: Annotated[CategoryService, Depends(CategoryService)],
@@ -37,31 +42,30 @@ def create_category(
     response_model=CategoryResponseSchema,
 )
 def get_category_by_id(
-    category: Annotated[dict, Depends(get_current_category)],
+    category: Annotated[Category, Depends(get_current_category)],
 ):
     return category
 
 
 @router.delete(
     "/{category_id}",
-    dependencies=[Depends(get_current_category)],
+    dependencies=[Depends(get_current_admin)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_category_by_id(
     category_service: Annotated[CategoryService, Depends(CategoryService)],
-    category_id: Annotated[int, Path(gt=0)],
+    category: Annotated[Category, Depends(get_current_category)],
 ):
-    return category_service.delete(category_id)
+    return category_service.delete(category.id)
 
 
 @router.get(
     "/{category_id}/films",
-    dependencies=[Depends(get_current_category)],
     response_model=PaginatedResponseSchema[FilmResponseSchema],
 )
 def get_category_films(
-    category_id: Annotated[int, Path(gt=0)],
+    category: Annotated[Category, Depends(get_current_category)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     category_service: Annotated[CategoryService, Depends(CategoryService)],
 ):
-    return category_service.get_films_by_category(category_id, pagination)
+    return category_service.get_films_by_category(category.id, pagination)
