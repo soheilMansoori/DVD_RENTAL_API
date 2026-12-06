@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.schemas import PaginatedResponseSchema
 from app.film.schema import FilmResponseSchema
@@ -28,7 +29,10 @@ def get_all_languages(
 
 
 @router.post(
-    "/", status_code=status.HTTP_201_CREATED, response_model=LanguageResponseSchema
+    "/",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(get_current_admin)],
+    response_model=LanguageResponseSchema,
 )
 def create_language(
     language_service: Annotated[LanguageService, Depends(LanguageService)],
@@ -38,32 +42,29 @@ def create_language(
 
 
 @router.get("/{language_id}", response_model=LanguageResponseSchema)
-def get_language_by_id(
-    language: Annotated[Language, Depends(get_current_language)],
-):
+def get_language_by_id(language: Annotated[Language, Depends(get_current_language)]):
     return language
 
 
 @router.delete(
     "/{language_id}",
-    dependencies=[Depends(get_current_language)],
+    dependencies=[Depends(get_current_admin)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_language_by_id(
+    language: Annotated[Language, Depends(get_current_language)],
     language_service: Annotated[LanguageService, Depends(LanguageService)],
-    language_id: Annotated[int, Path(gt=0)],
 ):
-    language_service.delete(language_id)
+    language_service.delete(language.id)
 
 
 @router.get(
     "/{language_id}/films",
-    dependencies=[Depends(get_current_language)],
     response_model=PaginatedResponseSchema[FilmResponseSchema],
 )
 def get_language_films(
-    language_id: Annotated[int, Path(gt=0)],
-    pagination: Annotated[Pagination, Depends(Pagination)],
+    language: Annotated[Language, Depends(get_current_language)],
     language_service: Annotated[LanguageService, Depends(LanguageService)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
 ):
-    return language_service.get_films_by_language(language_id, pagination)
+    return language_service.get_films_by_language(language.id, pagination)
