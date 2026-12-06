@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
 from app.address.service import AddressService
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
@@ -22,7 +23,11 @@ from .schema import (
 )
 from .service import CustomerService
 
-router = APIRouter(prefix="/customers", tags=["Customers"])
+router = APIRouter(
+    prefix="/customers",
+    dependencies=[Depends(get_current_admin)],
+    tags=["Customers"],
+)
 
 
 @router.get("/", response_model=PaginatedResponseSchema[CustomerResponseSchema])
@@ -63,14 +68,13 @@ def get_customer_by_id(
 
 @router.put(
     "/{customer_id}",
-    dependencies=[Depends(get_current_customer)],
     response_model=CustomerResponseSchema,
 )
 def update_customer_by_id(
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
     address_service: Annotated[AddressService, Depends(AddressService)],
     store_service: Annotated[StoreService, Depends(StoreService)],
-    customer_id: Annotated[int, Path(gt=0)],
+    customer: Annotated[Customer, Depends(get_current_customer)],
     data: UpdatedCustomerSchema,
 ):
     address = address_service.get_by_id(data.address_id)
@@ -81,19 +85,18 @@ def update_customer_by_id(
     if not store:
         raise NotFoundException("store not found")
 
-    return customer_service.update(customer_id, data)
+    return customer_service.update(customer.id, data)
 
 
 @router.patch(
     "/{customer_id}",
-    dependencies=[Depends(get_current_customer)],
     response_model=CustomerResponseSchema,
 )
 def patch_customer_by_id(
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
     address_service: Annotated[AddressService, Depends(AddressService)],
     store_service: Annotated[StoreService, Depends(StoreService)],
-    customer_id: Annotated[int, Path(gt=0)],
+    customer: Annotated[Customer, Depends(get_current_customer)],
     data: PatchCustomerSchema,
 ):
     if data.address_id is not None:
@@ -106,42 +109,39 @@ def patch_customer_by_id(
         if not store:
             raise NotFoundException("store not found")
 
-    return customer_service.patch(customer_id, data)
+    return customer_service.patch(customer.id, data)
 
 
 @router.delete(
     "/{customer_id}",
-    dependencies=[Depends(get_current_customer)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_customer_by_id(
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
-    customer_id: Annotated[int, Path(gt=0)],
+    customer: Annotated[Customer, Depends(get_current_customer)],
 ):
-    customer_service.delete(customer_id)
+    customer_service.delete(customer.id)
 
 
 @router.get(
     "/{customer_id}/rentals",
-    dependencies=[Depends(get_current_customer)],
     response_model=PaginatedResponseSchema[RentalResponseSchema],
 )
 def get_customer_rentals(
-    customer_id: Annotated[int, Path(gt=0)],
+    customer: Annotated[Customer, Depends(get_current_customer)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
 ):
-    return customer_service.get_rentals_by_customer(customer_id, pagination)
+    return customer_service.get_rentals_by_customer(customer.id, pagination)
 
 
 @router.get(
     "/{customer_id}/payments",
-    dependencies=[Depends(get_current_customer)],
     response_model=PaginatedResponseSchema[PaymentResponseSchema],
 )
 def get_customer_payments(
-    customer_id: Annotated[int, Path(gt=0)],
+    customer: Annotated[Customer, Depends(get_current_customer)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     customer_service: Annotated[CustomerService, Depends(CustomerService)],
 ):
-    return customer_service.get_payments_by_customer(customer_id, pagination)
+    return customer_service.get_payments_by_customer(customer.id, pagination)
