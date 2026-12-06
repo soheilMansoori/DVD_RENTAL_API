@@ -1,7 +1,8 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
@@ -19,7 +20,11 @@ from .schema import (
 )
 from .service import InventoryService
 
-router = APIRouter(prefix="/inventories", tags=["Inventories"])
+router = APIRouter(
+    prefix="/inventories",
+    dependencies=[Depends(get_current_admin)],
+    tags=["Inventories"],
+)
 
 
 @router.get("/", response_model=PaginatedResponseSchema[InventoryResponseSchema])
@@ -60,24 +65,22 @@ def get_inventory_by_id(
 
 @router.delete(
     "/{inventory_id}",
-    dependencies=[Depends(get_current_inventory)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_inventory_by_id(
+    inventory: Annotated[Inventory, Depends(get_current_inventory)],
     inventory_service: Annotated[InventoryService, Depends(InventoryService)],
-    inventory_id: Annotated[int, Path(gt=0)],
 ):
-    inventory_service.delete(inventory_id)
+    inventory_service.delete(inventory.id)
 
 
 @router.get(
     "/{inventory_id}/rentals",
-    dependencies=[Depends(get_current_inventory)],
     response_model=PaginatedResponseSchema[RentalResponseSchema],
 )
 def get_inventory_rentals(
-    inventory_id: Annotated[int, Path(gt=0)],
-    pagination: Annotated[Pagination, Depends(Pagination)],
+    inventory: Annotated[Inventory, Depends(get_current_inventory)],
     inventory_service: Annotated[InventoryService, Depends(InventoryService)],
+    pagination: Annotated[Pagination, Depends(Pagination)],
 ):
-    return inventory_service.get_rentals_by_inventory(inventory_id, pagination)
+    return inventory_service.get_rentals_by_inventory(inventory.id, pagination)
