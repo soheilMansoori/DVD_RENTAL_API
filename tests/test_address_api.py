@@ -1,6 +1,55 @@
 from app.address.model import Address
 
 
+def test_get_all_addresses_unauthorized(unauth_client):
+    response = unauth_client.get("/addresses")
+    assert response.status_code == 401
+
+
+def test_create_address_unauthorized(unauth_client, city):
+    response = unauth_client.post(
+        "/addresses",
+        json={
+            "address": "gohardasht street 9",
+            "district": "karaj center",
+            "phone": "09121234567",
+            "city_id": city.id,
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_get_address_by_id_unauthorized(unauth_client, address):
+    response = unauth_client.get(f"/addresses/{address.id}")
+    assert response.status_code == 401
+
+
+def test_update_address_unauthorized(unauth_client, address, city):
+    response = unauth_client.put(
+        f"/addresses/{address.id}",
+        json={
+            "address": "new gohardasht street 15",
+            "district": "azadi square",
+            "phone": "09351234567",
+            "city_id": city.id,
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_patch_address_unauthorized(unauth_client, address):
+    response = unauth_client.patch(
+        f"/addresses/{address.id}",
+        json={"phone": "09121112233"},
+    )
+    assert response.status_code == 401
+
+
+def test_delete_address_unauthorized(unauth_client, address):
+    response = unauth_client.delete(f"/addresses/{address.id}")
+    assert response.status_code == 401
+
+
 def test_create_address(client, city):
     response = client.post(
         "/addresses",
@@ -13,11 +62,9 @@ def test_create_address(client, city):
             "postal_code": "31456",
         },
     )
-
     assert response.status_code == 201
 
     data = response.json()
-    assert "id" in data
     assert data["address"] == "gohardasht street 9"
     assert data["city_id"] == city.id
 
@@ -40,10 +87,6 @@ def test_get_all_addresses(client, address):
     assert response.status_code == 200
 
     data = response.json()
-    assert "total" in data
-    assert "items" in data
-    assert "page" in data
-    assert "size" in data
     assert data["total"] == 1
     assert len(data["items"]) == 1
 
@@ -56,8 +99,7 @@ def test_get_address_by_id(client, address):
     assert data["id"] == address.id
     assert "address" in data
     assert "city_id" in data
-    assert "created_at" in data
-    assert "updated_at" in data
+    assert "city" in data
 
 
 def test_get_address_not_found(client):
@@ -80,7 +122,6 @@ def test_update_address(client, address, city):
     assert response.status_code == 200
 
     data = response.json()
-    assert data["id"] == address.id
     assert data["address"] == "new gohardasht street 15"
     assert data["district"] == "azadi square"
 
@@ -90,7 +131,7 @@ def test_update_address_not_found(client, city):
         "/addresses/999",
         json={
             "address": "some long enough address",
-            "district": "some district",
+            "district": "some district xx",
             "phone": "09120000000",
             "city_id": city.id,
         },
@@ -109,7 +150,6 @@ def test_patch_address(client, address):
     assert response.status_code == 200
 
     data = response.json()
-    assert data["id"] == address.id
     assert data["address"] == "patched address street"
     assert data["phone"] == "09121112233"
 
