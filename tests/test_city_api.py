@@ -18,6 +18,7 @@ def test_get_city_by_id(unauth_client, city):
     assert data["id"] == city.id
     assert "city" in data
     assert "country_id" in data
+    assert "country" in data
 
 
 def test_get_city_not_found(unauth_client):
