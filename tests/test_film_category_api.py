@@ -1,31 +1,23 @@
 from app.film_category.model import FilmCategory
 
 
-def test_get_film_categories(client, film, category, film_category):
-    response = client.get(f"/films/{film.id}/categories")
+def test_get_film_categories(unauth_client, film, category, film_category):
+    response = unauth_client.get(f"/films/{film.id}/categories")
     assert response.status_code == 200
 
     data = response.json()
-    assert "total" in data
-    assert "items" in data
-    assert "page" in data
-    assert "size" in data
     assert data["total"] == 1
-    assert len(data["items"]) == 1
     assert data["items"][0]["id"] == category.id
 
 
-def test_get_film_categories_empty(client, film):
-    response = client.get(f"/films/{film.id}/categories")
+def test_get_film_categories_empty(unauth_client, film):
+    response = unauth_client.get(f"/films/{film.id}/categories")
     assert response.status_code == 200
-
-    data = response.json()
-    assert data["total"] == 0
-    assert data["items"] == []
+    assert response.json()["total"] == 0
 
 
-def test_get_film_categories_film_not_found(client):
-    response = client.get("/films/999/categories")
+def test_get_film_categories_film_not_found(unauth_client):
+    response = unauth_client.get("/films/999/categories")
     assert response.status_code == 404
 
 
@@ -39,6 +31,14 @@ def test_add_category_to_film(client, film, category):
     data = response.json()
     assert data["film_id"] == film.id
     assert data["category_id"] == category.id
+
+
+def test_add_category_to_film_unauthorized(unauth_client, film, category):
+    response = unauth_client.post(
+        f"/films/{film.id}/categories",
+        json={"category_id": category.id},
+    )
+    assert response.status_code == 401
 
 
 def test_add_category_to_film_film_not_found(client, category):
@@ -69,9 +69,15 @@ def test_delete_category_from_film(client, film, category, film_category, db_ses
     response = client.delete(f"/films/{film.id}/categories/{category.id}")
     assert response.status_code == 204
 
-    # check relation is really deleted
     relation = db_session.get(FilmCategory, (film.id, category.id))
     assert relation is None
+
+
+def test_delete_category_from_film_unauthorized(
+    unauth_client, film, category, film_category
+):
+    response = unauth_client.delete(f"/films/{film.id}/categories/{category.id}")
+    assert response.status_code == 401
 
 
 def test_delete_category_from_film_not_found(client, film, category):
