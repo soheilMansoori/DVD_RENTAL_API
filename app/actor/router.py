@@ -8,6 +8,7 @@ from app.core.schemas import PaginatedResponseSchema
 from app.film.schema import FilmResponseSchema
 
 from .dependency import get_current_actor
+from .model import Actor
 from .schema import (
     ActorFiltersSchema,
     ActorResponseSchema,
@@ -49,50 +50,49 @@ def get_actor_by_id(actor: Annotated[dict, Depends(get_current_actor)]):
 
 @router.patch(
     "/{actor_id}",
-    dependencies=[Depends(get_current_admin), Depends(get_current_actor)],
+    dependencies=[Depends(get_current_admin)],
     response_model=ActorResponseSchema,
 )
 def patch_actor_by_id(
+    actor: Annotated[Actor, Depends(get_current_actor)],
     actor_service: Annotated[ActorService, Depends(ActorService)],
-    actor_id: Annotated[int, Path(gt=0)],
     data: PatchActorSchema,
 ):
-    return actor_service.patch(actor_id, data)
+    return actor_service.patch(actor.id, data)
 
 
 @router.put(
     "/{actor_id}",
-    dependencies=[Depends(get_current_admin), Depends(get_current_actor)],
+    dependencies=[Depends(get_current_admin)],
     response_model=ActorResponseSchema,
 )
 def update_actor_by_id(
+    actor: Annotated[Actor, Depends(get_current_actor)],
     actor_service: Annotated[ActorService, Depends(ActorService)],
-    actor_id: Annotated[int, Path(gt=0)],
     data: UpdateActorSchema,
 ):
-    return actor_service.update(actor_id, data)
+    return actor_service.update(actor.id, data)
 
 
 @router.delete(
     "/{actor_id}",
-    dependencies=[Depends(get_current_admin), Depends(get_current_actor)],
+    dependencies=[Depends(get_current_admin)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_actor_by_id(
     actor_service: Annotated[ActorService, Depends(ActorService)],
-    actor_id: Annotated[int, Path(gt=0)],
+    actor: Annotated[Actor, Depends(get_current_actor)],
 ):
-    return actor_service.delete(actor_id)
+    return actor_service.delete(actor.id)
 
 
 @router.get(
     "/{actor_id}/films",
-    dependencies=[Depends(get_current_actor)],
     response_model=PaginatedResponseSchema[FilmResponseSchema],
 )
 def get_actor_films(
-    actor_id: Annotated[int, Path(gt=0)],
+    actor: Annotated[Actor, Depends(get_current_actor)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     actor_service: Annotated[ActorService, Depends(ActorService)],
 ):
-    return actor_service.get_films_by_actor(actor_id, pagination)
+    return actor_service.get_films_by_actor(actor.id, pagination)
