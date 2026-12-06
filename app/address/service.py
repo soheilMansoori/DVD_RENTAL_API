@@ -26,7 +26,7 @@ class AddressService:
     def get_all(
         self, pagination: Pagination, filters: AddressFiltersSchema
     ) -> PaginatedResponseSchema[Address]:
-        query = self.db.query(self.model).options(joinedload(self.model.city))
+        query = self.db.query(self.model)
 
         if filters.address:
             query = query.filter(self.model.address.ilike(f"%{filters.address}%"))

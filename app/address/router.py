@@ -1,13 +1,15 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
+from app.admin.dependency import get_current_admin
 from app.city.service import CityService
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
 
 from .dependency import get_current_address
+from .model import Address
 from .schema import (
     AddressDetailResponseSchema,
     AddressFiltersSchema,
@@ -18,7 +20,11 @@ from .schema import (
 )
 from .service import AddressService
 
-router = APIRouter(prefix="/addresses", tags=["Addresses"])
+router = APIRouter(
+    prefix="/addresses",
+    dependencies=[Depends(get_current_admin)],
+    tags=["Addresses"],
+)
 
 
 @router.get("/", response_model=PaginatedResponseSchema[AddressResponseSchema])
@@ -52,48 +58,45 @@ def get_address_by_id(address: Annotated[dict, Depends(get_current_address)]):
 
 @router.put(
     "/{address_id}",
-    dependencies=[Depends(get_current_address)],
     response_model=AddressResponseSchema,
 )
 def update_address_by_id(
     data: UpdateAddressSchema,
     address_service: Annotated[AddressService, Depends(AddressService)],
     city_service: Annotated[CityService, Depends(CityService)],
-    address_id: Annotated[int, Path(gt=0)],
+    address: Annotated[Address, Depends(get_current_address)],
 ):
     city = city_service.get_by_id(data.city_id)
     if not city:
         raise NotFoundException("city not found")
 
-    return address_service.update(address_id, data)
+    return address_service.update(address.id, data)
 
 
 @router.patch(
     "/{address_id}",
-    dependencies=[Depends(get_current_address)],
     response_model=AddressResponseSchema,
 )
 def patch_address_by_id(
     data: PatchAddressSchema,
     address_service: Annotated[AddressService, Depends(AddressService)],
     city_service: Annotated[CityService, Depends(CityService)],
-    address_id: Annotated[int, Path(gt=0)],
+    address: Annotated[Address, Depends(get_current_address)],
 ):
     if data.city_id:
         city = city_service.get_by_id(data.city_id)
         if not city:
             raise NotFoundException("city not found")
 
-    return address_service.patch(address_id, data)
+    return address_service.patch(address.id, data)
 
 
 @router.delete(
     "/{address_id}",
-    dependencies=[Depends(get_current_address)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_address_by_id(
     address_service: Annotated[AddressService, Depends(AddressService)],
-    address_id: Annotated[int, Path(gt=0)],
+    address: Annotated[Address, Depends(get_current_address)],
 ):
-    return address_service.delete(address_id)
+    address_service.delete(address.id)
