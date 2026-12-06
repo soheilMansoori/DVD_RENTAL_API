@@ -1,14 +1,16 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
 from app.address.schema import AddressResponseSchema
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
 from app.country.service import CountryService
 
 from .dependency import get_current_city
+from .model import City
 from .schema import (
     CityDetailResponseSchema,
     CityFiltersSchema,
@@ -30,7 +32,10 @@ def get_all_cities(
 
 
 @router.post(
-    "/", status_code=status.HTTP_201_CREATED, response_model=CityResponseSchema
+    "/",
+    dependencies=[Depends(get_current_admin)],
+    status_code=status.HTTP_201_CREATED,
+    response_model=CityResponseSchema,
 )
 def create_city(
     city_service: Annotated[CityService, Depends(CityService)],
@@ -51,24 +56,24 @@ def get_city_by_id(city: Annotated[dict, Depends(get_current_city)]):
 
 @router.delete(
     "/{city_id}",
-    dependencies=[Depends(get_current_city)],
+    dependencies=[Depends(get_current_admin)],
     status_code=status.HTTP_204_NO_CONTENT,
 )
 def delete_city_by_id(
     city_service: Annotated[CityService, Depends(CityService)],
-    city_id: Annotated[int, Path(gt=0)],
+    city: Annotated[City, Depends(get_current_city)],
 ):
-    return city_service.delete(city_id)
+    return city_service.delete(city.id)
 
 
 @router.get(
     "/{city_id}/addresses",
-    dependencies=[Depends(get_current_city)],
+    dependencies=[Depends(get_current_admin)],
     response_model=PaginatedResponseSchema[AddressResponseSchema],
 )
 def get_city_addresses(
-    city_id: Annotated[int, Path(gt=0)],
+    city: Annotated[City, Depends(get_current_city)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     city_service: Annotated[CityService, Depends(CityService)],
 ):
-    return city_service.get_addresses_by_city(city_id, pagination)
+    return city_service.get_addresses_by_city(city.id, pagination)
