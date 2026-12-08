@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.rental.model import Rental
 
@@ -67,10 +68,7 @@ class InventoryService:
             self.db.query(Rental).filter(Rental.inventory_id == inventory_id).count()
             > 0
         ):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete inventory that has rentals",
-            )
+            raise ConflictException("cannot delete inventory that has rentals")
 
         self.db.delete(inventory)
         self.db.commit()

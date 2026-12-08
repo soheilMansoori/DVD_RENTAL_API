@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, status
 
 from app.admin.dependency import get_current_admin
 from app.category.dependency import get_current_category
@@ -8,7 +8,7 @@ from app.category.model import Category
 from app.category.schema import CategoryResponseSchema
 from app.category.service import CategoryService
 from app.core.dependencies import Pagination
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import ConflictException, NotFoundException
 from app.core.schemas import PaginatedResponseSchema
 from app.film.dependency import get_current_film
 from app.film.model import Film
@@ -45,10 +45,7 @@ def add_category_to_film(
         raise NotFoundException("category not found")
 
     if film_category_service.is_category_in_film(film.id, category_id):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="this category is already assigned to this film",
-        )
+        raise ConflictException("this category is already assigned to this film")
 
     return film_category_service.add_category_to_film(film.id, category_id)
 

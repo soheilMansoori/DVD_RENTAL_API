@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.film.model import Film
 
@@ -43,10 +44,7 @@ class LanguageService:
     def create(self, data: CreateLanguageSchema) -> Language:
         exists = self.db.query(self.model).filter(self.model.name == data.name).first()
         if exists:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Language already exists",
-            )
+            raise ConflictException("language already exists")
 
         new_language = self.model(**data.model_dump())
         self.db.add(new_language)
@@ -60,10 +58,7 @@ class LanguageService:
             return None
 
         if self.db.query(Film).filter(Film.language_id == language_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Cannot delete language that is used by films",
-            )
+            raise ConflictException("cannot delete language that is used by films")
 
         self.db.delete(language)
         self.db.commit()

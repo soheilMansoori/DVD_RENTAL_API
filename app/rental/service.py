@@ -5,6 +5,7 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.payment.model import Payment
 
@@ -103,10 +104,7 @@ class RentalService:
             return None
 
         if self.db.query(Payment).filter(Payment.rental_id == rental_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete rental that has payments",
-            )
+            raise ConflictException("cannot delete rental that has payments")
 
         self.db.delete(rental)
         self.db.commit()
@@ -118,10 +116,7 @@ class RentalService:
             return None
 
         if rental.return_date is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="rental is already returned",
-            )
+            raise ConflictException("rental is already returned")
 
         rental.return_date = datetime.now()
         self.db.commit()

@@ -1,10 +1,11 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.address.model import Address
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 
 from .model import City
@@ -58,10 +59,7 @@ class CityService:
             .first()
         )
         if exists:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="city already exists in this country",
-            )
+            raise ConflictException("city already exists in this country")
 
         new_city = self.model(**data.model_dump())
         self.db.add(new_city)
@@ -79,10 +77,7 @@ class CityService:
         )
 
         if address_count > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete city that has addresses",
-            )
+            raise ConflictException("cannot delete city that has addresses")
 
         self.db.delete(city)
         self.db.commit()

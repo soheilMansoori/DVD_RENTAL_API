@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Depends, HTTPException, status
+from fastapi import APIRouter, Body, Depends, status
 
 from app.actor.dependency import get_current_actor
 from app.actor.model import Actor
@@ -8,7 +8,7 @@ from app.actor.schema import ActorResponseSchema
 from app.actor.service import ActorService
 from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
-from app.core.exceptions import NotFoundException
+from app.core.exceptions import ConflictException, NotFoundException
 from app.core.schemas import PaginatedResponseSchema
 from app.film.dependency import get_current_film
 from app.film.model import Film
@@ -45,10 +45,7 @@ def add_actor_to_film(
         raise NotFoundException("actor not found")
 
     if film_actor_service.is_actor_in_film(film.id, actor_id):
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="this actor is already assigned to this film",
-        )
+        raise ConflictException("this actor is already assigned to this film")
 
     return film_actor_service.add_actor_to_film(film.id, actor_id)
 

@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.payment.model import Payment
 from app.rental.model import Rental
@@ -78,10 +79,7 @@ class StaffService:
                 .first()
             )
             if exists:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="username already exists",
-                )
+                raise ConflictException("username already exists")
 
         new_staff = self.model(**data.model_dump())
         self.db.add(new_staff)
@@ -121,22 +119,13 @@ class StaffService:
             return None
 
         if self.db.query(Store).filter(Store.manager_staff_id == staff_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Cannot delete staff that is manager of a store",
-            )
+            raise ConflictException("cannot delete staff that is manager of a store")
 
         if self.db.query(Rental).filter(Rental.staff_id == staff_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete staff that has rentals",
-            )
+            raise ConflictException("cannot delete staff that has rentals")
 
         if self.db.query(Payment).filter(Payment.staff_id == staff_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete staff that has payments",
-            )
+            raise ConflictException("cannot delete staff that has payments")
 
         self.db.delete(staff)
         self.db.commit()

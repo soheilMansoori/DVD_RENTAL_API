@@ -4,6 +4,7 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.customer.model import Customer
 from app.inventory.model import Inventory
@@ -62,10 +63,7 @@ class StoreService:
 
     def create(self, data: CreateStoreSchema) -> Store:
         if self.is_address_in_store(data.address_id):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="this address is already assigned to another store",
-            )
+            raise ConflictException("this address is already assigned to another store")
 
         new_store = self.model(**data.model_dump())
         self.db.add(new_store)
@@ -81,10 +79,7 @@ class StoreService:
         if data.address_id != store.address_id and self.is_address_in_store(
             data.address_id
         ):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="this address is already assigned to another store",
-            )
+            raise ConflictException("this address is already assigned to another store")
 
         update_data = data.model_dump()
         for key, value in update_data.items():
@@ -102,10 +97,7 @@ class StoreService:
         if (
             data.address_id is not None and data.address_id != store.address_id
         ) and self.is_address_in_store(data.address_id):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="this address is already assigned to another store",
-            )
+            raise ConflictException("this address is already assigned to another store")
 
         update_data = data.model_dump(exclude_unset=True)
         for key, value in update_data.items():
@@ -121,22 +113,13 @@ class StoreService:
             return
 
         if self.db.query(Staff).filter(Staff.store_id == store_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete store that has staff",
-            )
+            raise ConflictException("cannot delete store that has staff")
 
         if self.db.query(Customer).filter(Customer.store_id == store_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete store that has customers",
-            )
+            raise ConflictException("cannot delete store that has customers")
 
         if self.db.query(Inventory).filter(Inventory.store_id == store_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete store that has inventory",
-            )
+            raise ConflictException("cannot delete store that has inventory")
 
         self.db.delete(store)
         self.db.commit()

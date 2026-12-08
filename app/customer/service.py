@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.payment.model import Payment
 from app.rental.model import Rental
@@ -75,10 +76,7 @@ class CustomerService:
                 self.db.query(self.model).filter(self.model.email == data.email).first()
             )
             if exists:
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail="email already exists",
-                )
+                raise ConflictException("email already exists")
 
         new_customer = self.model(**data.model_dump())
         self.db.add(new_customer)
@@ -118,19 +116,13 @@ class CustomerService:
             return None
 
         if self.db.query(Rental).filter(Rental.customer_id == customer_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete customer that has rentals",
-            )
+            raise ConflictException("cannot delete customer that has rentals")
 
         if (
             self.db.query(Payment).filter(Payment.customer_id == customer_id).count()
             > 0
         ):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete customer that has payments",
-            )
+            raise ConflictException("cannot delete customer that has payments")
 
         self.db.delete(customer)
         self.db.commit()

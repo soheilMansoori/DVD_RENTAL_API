@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.customer.model import Customer
 from app.staff.model import Staff
@@ -109,22 +110,13 @@ class AddressService:
             self.db.query(Customer).filter(Customer.address_id == address_id).count()
             > 0
         ):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete address that is used by customers",
-            )
+            raise ConflictException("cannot delete address that is used by customers")
 
         if self.db.query(Staff).filter(Staff.address_id == address_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete address that is used by staff",
-            )
+            raise ConflictException("cannot delete address that is used by staff")
 
         if self.db.query(Store).filter(Store.address_id == address_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete address that is used by stores",
-            )
+            raise ConflictException("cannot delete address that is used by stores")
 
         self.db.delete(address)
         self.db.commit()

@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.dependencies import Pagination, get_db
+from app.core.exceptions import ConflictException
 from app.core.schemas import PaginatedResponseSchema
 from app.film_actor.model import FilmActor
 from app.film_category.model import FilmCategory
@@ -97,25 +98,16 @@ class FilmService:
             return None
 
         if self.db.query(Inventory).filter(Inventory.film_id == film_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete film that has inventory",
-            )
+            raise ConflictException("cannot delete film that has inventory")
 
         if self.db.query(FilmActor).filter(FilmActor.film_id == film_id).count() > 0:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete film that has actors assigned",
-            )
+            raise ConflictException("cannot delete film that has actors assigned")
 
         if (
             self.db.query(FilmCategory).filter(FilmCategory.film_id == film_id).count()
             > 0
         ):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="cannot delete film that has categories assigned",
-            )
+            raise ConflictException("cannot delete film that has categories assigned")
 
         self.db.delete(film)
         self.db.commit()
