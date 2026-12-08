@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, status
+from fastapi import APIRouter, Depends, status
 
 from app.address.service import AddressService
+from app.admin.dependency import get_current_admin
 from app.core.dependencies import Pagination
 from app.core.exceptions import NotFoundException
 from app.core.schemas import PaginatedResponseSchema
@@ -22,7 +23,11 @@ from .schema import (
 )
 from .service import StaffService
 
-router = APIRouter(prefix="/staffs", tags=["Staffs"])
+router = APIRouter(
+    prefix="/staffs",
+    dependencies=[Depends(get_current_admin)],
+    tags=["Staffs"],
+)
 
 
 @router.get("/", response_model=PaginatedResponseSchema[StaffResponseSchema])
@@ -35,7 +40,9 @@ def get_all_staffs(
 
 
 @router.post(
-    "/", status_code=status.HTTP_201_CREATED, response_model=StaffResponseSchema
+    "/",
+    status_code=status.HTTP_201_CREATED,
+    response_model=StaffResponseSchema,
 )
 def create_staff(
     staff_service: Annotated[StaffService, Depends(StaffService)],
@@ -61,16 +68,12 @@ def get_staff_by_id(
     return staff
 
 
-@router.put(
-    "/{staff_id}",
-    dependencies=[Depends(get_current_staff)],
-    response_model=StaffResponseSchema,
-)
+@router.put("/{staff_id}", response_model=StaffResponseSchema)
 def update_staff_by_id(
+    staff: Annotated[Staff, Depends(get_current_staff)],
     staff_service: Annotated[StaffService, Depends(StaffService)],
     address_service: Annotated[AddressService, Depends(AddressService)],
     store_service: Annotated[StoreService, Depends(StoreService)],
-    staff_id: Annotated[int, Path(gt=0)],
     data: UpdatedStaffSchema,
 ):
     address = address_service.get_by_id(data.address_id)
@@ -81,19 +84,15 @@ def update_staff_by_id(
     if not store:
         raise NotFoundException("store not found")
 
-    return staff_service.update(staff_id, data)
+    return staff_service.update(staff.id, data)
 
 
-@router.patch(
-    "/{staff_id}",
-    dependencies=[Depends(get_current_staff)],
-    response_model=StaffResponseSchema,
-)
+@router.patch("/{staff_id}", response_model=StaffResponseSchema)
 def patch_staff_by_id(
+    staff: Annotated[Staff, Depends(get_current_staff)],
     staff_service: Annotated[StaffService, Depends(StaffService)],
     address_service: Annotated[AddressService, Depends(AddressService)],
     store_service: Annotated[StoreService, Depends(StoreService)],
-    staff_id: Annotated[int, Path(gt=0)],
     data: PatchStaffSchema,
 ):
     if data.address_id is not None:
@@ -106,42 +105,36 @@ def patch_staff_by_id(
         if not store:
             raise NotFoundException("store not found")
 
-    return staff_service.patch(staff_id, data)
+    return staff_service.patch(staff.id, data)
 
 
-@router.delete(
-    "/{staff_id}",
-    dependencies=[Depends(get_current_staff)],
-    status_code=status.HTTP_204_NO_CONTENT,
-)
+@router.delete("/{staff_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_staff_by_id(
+    staff: Annotated[Staff, Depends(get_current_staff)],
     staff_service: Annotated[StaffService, Depends(StaffService)],
-    staff_id: Annotated[int, Path(gt=0)],
 ):
-    staff_service.delete(staff_id)
+    staff_service.delete(staff.id)
 
 
 @router.get(
     "/{staff_id}/rentals",
-    dependencies=[Depends(get_current_staff)],
     response_model=PaginatedResponseSchema[RentalResponseSchema],
 )
 def get_staff_rentals(
-    staff_id: Annotated[int, Path(gt=0)],
+    staff: Annotated[Staff, Depends(get_current_staff)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     staff_service: Annotated[StaffService, Depends(StaffService)],
 ):
-    return staff_service.get_rentals_by_staff(staff_id, pagination)
+    return staff_service.get_rentals_by_staff(staff.id, pagination)
 
 
 @router.get(
     "/{staff_id}/payments",
-    dependencies=[Depends(get_current_staff)],
     response_model=PaginatedResponseSchema[PaymentResponseSchema],
 )
 def get_staff_payments(
-    staff_id: Annotated[int, Path(gt=0)],
+    staff: Annotated[Staff, Depends(get_current_staff)],
     pagination: Annotated[Pagination, Depends(Pagination)],
     staff_service: Annotated[StaffService, Depends(StaffService)],
 ):
-    return staff_service.get_payments_by_staff(staff_id, pagination)
+    return staff_service.get_payments_by_staff(staff.id, pagination)
