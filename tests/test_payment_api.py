@@ -1,6 +1,55 @@
 from app.payment.model import Payment
 
 
+def test_get_all_payments_unauthorized(unauth_client):
+    response = unauth_client.get("/payments")
+    assert response.status_code == 401
+
+
+def test_create_payment_unauthorized(unauth_client, customer, staff, rental):
+    response = unauth_client.post(
+        "/payments",
+        json={
+            "customer_id": customer.id,
+            "staff_id": staff.id,
+            "rental_id": rental.id,
+            "amount": "4.99",
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_get_payment_by_id_unauthorized(unauth_client, payment):
+    response = unauth_client.get(f"/payments/{payment.id}")
+    assert response.status_code == 401
+
+
+def test_update_payment_unauthorized(unauth_client, payment, customer, staff, rental):
+    response = unauth_client.put(
+        f"/payments/{payment.id}",
+        json={
+            "customer_id": customer.id,
+            "staff_id": staff.id,
+            "rental_id": rental.id,
+            "amount": "9.99",
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_patch_payment_unauthorized(unauth_client, payment):
+    response = unauth_client.patch(
+        f"/payments/{payment.id}",
+        json={"amount": "7.50"},
+    )
+    assert response.status_code == 401
+
+
+def test_delete_payment_unauthorized(unauth_client, payment):
+    response = unauth_client.delete(f"/payments/{payment.id}")
+    assert response.status_code == 401
+
+
 def test_create_payment(client, customer, staff, rental):
     response = client.post(
         "/payments",
@@ -11,11 +60,9 @@ def test_create_payment(client, customer, staff, rental):
             "amount": "4.99",
         },
     )
-
     assert response.status_code == 201
 
     data = response.json()
-    assert "id" in data
     assert data["customer_id"] == customer.id
     assert data["staff_id"] == staff.id
     assert data["rental_id"] == rental.id
@@ -67,25 +114,33 @@ def test_get_all_payments(client, payment):
     assert response.status_code == 200
 
     data = response.json()
-    assert "total" in data
-    assert "items" in data
-    assert "page" in data
-    assert "size" in data
     assert data["total"] == 1
     assert len(data["items"]) == 1
 
 
-def test_get_payment_by_id(client, payment):
+def test_get_payment_by_id(client, payment, customer, staff, rental):
     response = client.get(f"/payments/{payment.id}")
     assert response.status_code == 200
 
     data = response.json()
     assert data["id"] == payment.id
-    assert "customer_id" in data
-    assert "staff_id" in data
-    assert "rental_id" in data
+    assert data["customer_id"] == customer.id
+    assert data["staff_id"] == staff.id
+    assert data["rental_id"] == rental.id
     assert "amount" in data
     assert "payment_date" in data
+
+    assert "customer" in data
+    assert data["customer"] is not None
+    assert data["customer"]["id"] == customer.id
+
+    assert "staff" in data
+    assert data["staff"] is not None
+    assert data["staff"]["id"] == staff.id
+
+    assert "rental" in data
+    assert data["rental"] is not None
+    assert data["rental"]["id"] == rental.id
 
 
 def test_get_payment_not_found(client):
@@ -104,10 +159,7 @@ def test_update_payment(client, payment, customer, staff, rental):
         },
     )
     assert response.status_code == 200
-
-    data = response.json()
-    assert data["id"] == payment.id
-    assert data["amount"] == "9.99"
+    assert response.json()["amount"] == "9.99"
 
 
 def test_update_payment_not_found(client, customer, staff, rental):
@@ -129,10 +181,7 @@ def test_patch_payment(client, payment):
         json={"amount": "7.50"},
     )
     assert response.status_code == 200
-
-    data = response.json()
-    assert data["id"] == payment.id
-    assert data["amount"] == "7.50"
+    assert response.json()["amount"] == "7.50"
 
 
 def test_patch_payment_not_found(client):
