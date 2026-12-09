@@ -3,24 +3,24 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from app.actor.model import *
-from app.address.model import *
-from app.admin.model import *
-from app.category.model import *
-from app.city.model import *
+from app.actor.model import Actor  # noqa:  F401
+from app.address.model import Address  # noqa:  F401
+from app.admin.model import Admin  # noqa:  F401
+from app.category.model import Category  # noqa:  F401
+from app.city.model import City  # noqa:  F401
 from app.core.config import get_settings
 from app.core.database import Base
-from app.country.model import *
-from app.customer.model import *
-from app.film.model import *
-from app.film_actor.model import *
-from app.film_category.model import *
-from app.inventory.model import *
-from app.language.model import *
-from app.payment.model import *
-from app.rental.model import *
-from app.staff.model import *
-from app.store.model import *
+from app.country.model import Country  # noqa:  F401
+from app.customer.model import Customer  # noqa:  F401
+from app.film.model import Film  # noqa:  F401
+from app.film_actor.model import FilmActor  # noqa:  F401
+from app.film_category.model import FilmCategory  # noqa:  F401
+from app.inventory.model import Inventory  # noqa:  F401
+from app.language.model import Language  # noqa:  F401
+from app.payment.model import Payment  # noqa:  F401
+from app.rental.model import Rental  # noqa:  F401
+from app.staff.model import Staff  # noqa:  F401
+from app.store.model import Store  # noqa:  F401
 
 config = context.config
 settings = get_settings()
