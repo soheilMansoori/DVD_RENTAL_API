@@ -47,8 +47,8 @@ class StoreDetailResponseSchema(StoreBaseResponseSchema):
     manager: StaffResponseSchema | None
 
 
-from app.address.schema import AddressResponseSchema
-from app.staff.schema import StaffResponseSchema
+from app.address.schema import AddressResponseSchema  # noqa: E402
+from app.staff.schema import StaffResponseSchema  # noqa: E402
 
 AddressResponseSchema.model_rebuild()
 StaffResponseSchema.model_rebuild()

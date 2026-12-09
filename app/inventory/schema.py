@@ -39,8 +39,8 @@ class InventoryDetailResponseSchema(InventoryBaseResponseSchema):
     store: StoreResponseSchema | None
 
 
-from app.film.schema import FilmResponseSchema
-from app.store.schema import StoreResponseSchema
+from app.film.schema import FilmResponseSchema  # noqa: E402
+from app.store.schema import StoreResponseSchema  # noqa: E402
 
 FilmResponseSchema.model_rebuild()
 StoreResponseSchema.model_rebuild()

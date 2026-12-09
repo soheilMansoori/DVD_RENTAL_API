@@ -60,7 +60,7 @@ class CustomerDetailResponseSchema(CustomerBaseResponseSchema):
     address: AddressResponseSchema | None
 
 
-from app.address.schema import AddressResponseSchema
-from app.store.schema import StoreResponseSchema
+from app.address.schema import AddressResponseSchema  # noqa: E402
+from app.store.schema import StoreResponseSchema  # noqa: E402
 
 CustomerDetailResponseSchema.model_rebuild()

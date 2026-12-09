@@ -60,9 +60,9 @@ class RentalDetailResponseSchema(RentalBaseResponseSchema):
     staff: StaffResponseSchema | None
 
 
-from app.customer.schema import CustomerResponseSchema
-from app.inventory.schema import InventoryResponseSchema
-from app.staff.schema import StaffResponseSchema
+from app.customer.schema import CustomerResponseSchema  # noqa: E402
+from app.inventory.schema import InventoryResponseSchema  # noqa: E402
+from app.staff.schema import StaffResponseSchema  # noqa: E402
 
 CustomerResponseSchema.model_rebuild()
 InventoryResponseSchema.model_rebuild()

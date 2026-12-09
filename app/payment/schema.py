@@ -59,9 +59,9 @@ class PaymentDetailResponseSchema(PaymentBaseResponseSchema):
     rental: RentalResponseSchema | None
 
 
-from app.customer.schema import CustomerResponseSchema
-from app.rental.schema import RentalResponseSchema
-from app.staff.schema import StaffResponseSchema
+from app.customer.schema import CustomerResponseSchema  # noqa: E402
+from app.rental.schema import RentalResponseSchema  # noqa: E402
+from app.staff.schema import StaffResponseSchema  # noqa: E402
 
 CustomerResponseSchema.model_rebuild()
 RentalResponseSchema.model_rebuild()
