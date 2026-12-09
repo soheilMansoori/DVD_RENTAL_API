@@ -1,12 +1,12 @@
 from math import ceil
-from typing import Generic, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel, computed_field
 
 T = TypeVar("T")
 
 
-class PaginatedResponseSchema(BaseModel, Generic[T]):
+class PaginatedResponseSchema[T](BaseModel):
     items: list[T]
     total: int
     page: int
