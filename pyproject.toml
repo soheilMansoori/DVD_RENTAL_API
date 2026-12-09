@@ -48,3 +48,14 @@ testpaths = ["tests"]
 # fastapi cli config
 [tool.fastapi]
 entrypoint="app.main:app"
+
+# ruff format and lint
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
