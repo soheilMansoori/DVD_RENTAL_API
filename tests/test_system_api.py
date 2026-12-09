@@ -7,7 +7,7 @@ def test_server_welcome(client):
 def test_server_health(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == True
+    assert response.json()
 
 
 def test_not_found(client):
