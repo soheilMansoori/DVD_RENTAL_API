@@ -44,33 +44,25 @@ async def lifespan(app: FastAPI):
 description = """
 ## DVD Rental API
 
-A complete RESTful API for managing a DVD Rental system
+RESTful API for a DVD Rental system built for learning FastAPI.
 
 ### Features
-- Full CRUD operations for all main entities
-- Nested relationship endpoints
-- Pagination & filtering
-- Proper validation and foreign key checks
+- Full CRUD + nested relationship endpoints
+- Pagination & Filtering
+- JWT auth (access + refresh tokens)
+- Admin / Super Admin role protection
 - Delete protection for related data
-- Offline OpenAPI docs support
 
-### Tech Stack
-- **Framework:** FastAPI
-- **ORM:** SQLAlchemy
-- **Database:** PostgreSQL (psycopg)
-- **Migrations:** Alembic
-- **Validation:** Pydantic
-- **Settings:** pydantic-settings + python-dotenv
-- **Docs:** Swagger & Redoc
+### Auth
+- `POST /admins/login` → get tokens
+- Send header: `Authorization: Bearer <access_token>`
+- Protected routes require an active admin
+
+### Stack
+FastAPI · SQLAlchemy · PostgreSQL · Alembic · Pydantic · python-jose · passlib
 
 ### Author
 **Soheil Mansoori**
-
-### Main Resources
-- Actors, Films, Categories, Languages
-- Countries, Cities, Addresses
-- Stores, Staff, Customers
-- Inventories, Rentals, Payments
 """
 
 app = FastAPIOffline(
