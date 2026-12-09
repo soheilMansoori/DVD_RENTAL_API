@@ -49,7 +49,7 @@ testpaths = ["tests"]
 [tool.fastapi]
 entrypoint="app.main:app"
 
-# ruff format and lint
+# ruff format and lint config
 [tool.ruff]
 line-length = 88
 target-version = "py314"
