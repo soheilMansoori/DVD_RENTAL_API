@@ -77,6 +77,6 @@ class FilmDetailResponseSchema(FilmBaseResponseSchema):
     language: LanguageResponseSchema | None
 
 
-from app.language.schema import LanguageResponseSchema
+from app.language.schema import LanguageResponseSchema  # noqa: E402
 
 LanguageResponseSchema.model_rebuild()
