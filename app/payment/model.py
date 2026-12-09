@@ -43,4 +43,8 @@ class Payment(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Payment(id={self.id}, amount={self.amount}, customer_id={self.customer_id})"
+        return (
+            f"Payment(id={self.id}, "
+            f"amount={self.amount}, "
+            f"customer_id={self.customer_id})"
+        )

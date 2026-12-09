@@ -42,4 +42,11 @@ class Customer(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Customer(id={self.id}, store_id={self.store_id}, first_name={self.first_name!r} last_name={self.last_name!r} email={self.email!r} address_id={self.address_id} active={self.active})"
+        return (
+            f"Customer(id={self.id}, "
+            f"first_name={self.first_name!r}, "
+            f"last_name={self.last_name!r}, "
+            f"email={self.email!r}, "
+            f"address_id={self.address_id}, "
+            f"active={self.active})"
+        )

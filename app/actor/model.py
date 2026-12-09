@@ -27,4 +27,8 @@ class Actor(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Actor(id={self.id}, first_name={self.first_name!r}, last_name={self.last_name!r})"
+        return (
+            f"Actor(id={self.id}, "
+            f"first_name={self.first_name!r}, "
+            f"last_name={self.last_name!r})"
+        )

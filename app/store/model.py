@@ -44,4 +44,8 @@ class Store(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Store(id={self.id}, manager_staff_id={self.manager_staff_id}, address_id={self.address_id})"
+        return (
+            f"Store(id={self.id}, "
+            f"manager_staff_id={self.manager_staff_id}, "
+            f"address_id={self.address_id})"
+        )

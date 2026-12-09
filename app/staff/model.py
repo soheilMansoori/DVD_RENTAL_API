@@ -49,4 +49,13 @@ class Staff(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Staff(id={self.id}, first_name={self.first_name!r}, last_name={self.last_name!r}, email={self.email!r}, user_name={self.username}, store_id={self.store_id}, address_id={self.address_id}, active={self.active})"
+        return (
+            f"Staff(id={self.id}, "
+            f"first_name={self.first_name!r}, "
+            f"last_name={self.last_name!r}, "
+            f"email={self.email!r}, "
+            f"username={self.username!r}, "
+            f"store_id={self.store_id}, "
+            f"address_id={self.address_id}, "
+            f"active={self.active})"
+        )

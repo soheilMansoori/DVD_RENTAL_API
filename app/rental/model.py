@@ -42,4 +42,11 @@ class Rental(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Rental(id={self.id}, rental_date={self.rental_date} inventory_id={self.inventory_id} customer_id={self.customer_id} return_date={self.return_date} staff_id={self.staff_id})"
+        return (
+            f"Rental(id={self.id}, "
+            f"rental_date={self.rental_date}, "
+            f"inventory_id={self.inventory_id}, "
+            f"customer_id={self.customer_id}, "
+            f"return_date={self.return_date}, "
+            f"staff_id={self.staff_id})"
+        )

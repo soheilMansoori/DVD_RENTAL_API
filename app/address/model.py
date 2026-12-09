@@ -37,4 +37,12 @@ class Address(Base):
     )
 
     def __repr__(self) -> str:
-        return f"""Address(id={self.id}, address={self.address!r}, address2={self.address2!r}, district={self.district}, postal_code={self.postal_code}, phone={self.phone}, city_id={self.city_id})"""
+        return (
+            f"Address(id={self.id}, "
+            f"address={self.address!r}, "
+            f"address2={self.address2!r}, "
+            f"district={self.district!r}, "
+            f"postal_code={self.postal_code!r}, "
+            f"phone={self.phone!r}, "
+            f"city_id={self.city_id})"
+        )

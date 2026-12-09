@@ -50,4 +50,8 @@ class Film(Base):
     )
 
     def __repr__(self) -> str:
-        return f"Film(id={self.id}, title={self.title!r}, description={self.description}, ...)"
+        return (
+            f"Film(id={self.id}, "
+            f"title={self.title!r}, "
+            f"description={self.description!r}, ...)"
+        )
