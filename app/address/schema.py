@@ -52,6 +52,5 @@ class AddressResponseSchema(AddressBaseResponseSchema):
     pass
 
 
-
 class AddressDetailResponseSchema(AddressBaseResponseSchema):
     city: CityResponseSchema | None = None
