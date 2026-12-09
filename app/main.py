@@ -2,14 +2,18 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi_offline import FastAPIOffline
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.sql import text
 
 from app.actor.router import router as actor_router
 from app.address.router import router as address_router
+from app.admin.model import Admin
 from app.admin.router import router as admin_router
 from app.category.router import router as category_router
 from app.city.router import router as city_router
-from app.core.database import engine
+from app.core.config import get_settings
+from app.core.database import SessionLocal, engine
+from app.core.security import hash_password
 from app.country.router import router as country_router
 from app.customer.router import router as customer_router
 from app.film.router import router as film_router
@@ -23,22 +27,59 @@ from app.staff.router import router as staff_router
 from app.store.router import router as store_router
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
+def is_database_ready() -> bool:
+    """check if the database is reachable."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
-            print("connect to database successfully")
+        return True
+    except SQLAlchemyError:
+        return False
 
-    except Exception as error:
-        raise RuntimeError(
-            "cannot start application: database is unavailable"
-        ) from error
+
+def first_admin() -> Admin:
+    """create the first super admin if it does not exist."""
+    db = SessionLocal()
+    settings = get_settings()
+
+    try:
+        existing_admin = db.query(Admin).filter(Admin.is_super_admin.is_(True)).first()
+
+        if existing_admin:
+            return existing_admin
+
+        admin = Admin(
+            email=settings.FIRST_SUPER_ADMIN_EMAIL,
+            username=settings.FIRST_SUPER_ADMIN_USERNAME,
+            password=hash_password(settings.FIRST_SUPER_ADMIN_PASSWORD),
+            is_active=True,
+            is_super_admin=True,
+        )
+
+        db.add(admin)
+        db.commit()
+        db.refresh(admin)
+        return admin
+
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    if not is_database_ready():
+        raise RuntimeError("cannot start application: database is unavailable")
+
+    if not first_admin():
+        raise RuntimeError("cannot start application: cant create first admin")
 
     yield
 
     engine.dispose()
-    print("database connections closed")
 
 
 description = """
