@@ -9,7 +9,7 @@ WORKDIR /app
 
 COPY pyproject.toml uv.lock ./
 
-RUN uv sync --frozen --no-install-project --no-dev --index-url https://package-mirror.liara.ir/repository/pypi/simple
+RUN uv sync --frozen --no-install-project --no-dev
 
 FROM python:3.14.3-alpine AS runner
 
