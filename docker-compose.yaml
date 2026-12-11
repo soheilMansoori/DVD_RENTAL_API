@@ -9,21 +9,23 @@ services:
     env_file:
       - .env
     environment:
-      DATABASE_URL: postgresql://app_user:app_password@localhost:5432/dvdrental
+      DB_URL: postgresql+psycopg://app_user:app_password@postgres:5432/dvdrental
     depends_on:
       postgres:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')",
+        ]
       interval: 30s
       timeout: 5s
-      retries: 3
-    develop:
-      watch:
-        - action: sync
-          path: ./app
-          target: /app/app
+      retries: 5
+      start_period: 20s
 
   postgres:
     image: postgres:17-alpine
@@ -54,7 +56,7 @@ services:
       - pgadmin_data:/var/lib/pgadmin
     depends_on:
       - postgres
-
+    profiles: ["tools"]
 
 volumes:
   postgres_data:
