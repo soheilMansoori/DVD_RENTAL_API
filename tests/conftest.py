@@ -22,11 +22,11 @@ from app.film_actor.model import FilmActor
 from app.film_category.model import FilmCategory
 from app.inventory.model import Inventory
 from app.language.model import Language
-from app.main import app
 from app.payment.model import Payment
 from app.rental.model import Rental
 from app.staff.model import Staff
 from app.store.model import Store
+from main import app
 
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
 SUPER_ADMIN_HASH = hash_password("superpass123")
