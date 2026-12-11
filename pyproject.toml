@@ -47,7 +47,7 @@ testpaths = ["tests"]
 
 # fastapi cli config
 [tool.fastapi]
-entrypoint="app.main:app"
+entrypoint="main:app"
 
 # ruff format and lint config
 [tool.ruff]
