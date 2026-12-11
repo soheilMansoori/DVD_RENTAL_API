@@ -1,225 +1,256 @@
 # DVD Rental API – Full Endpoint List
 
+Auth header for protected routes:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+| Access          | Meaning                    |
+| --------------- | -------------------------- |
+| **Public**      | No token required          |
+| **Admin**       | Any active admin           |
+| **Super Admin** | `is_super_admin=true` only |
+
+---
+
 ## System
 
-| Method | Endpoint  | Description         |
-| ------ | --------- | ------------------- |
-| GET    | `/`       | Welcome message     |
-| GET    | `/health` | Server health check |
+| Method | Endpoint  | Access | Description         |
+| ------ | --------- | ------ | ------------------- |
+| GET    | `/`       | Public | Welcome message     |
+| GET    | `/health` | Public | Server health check |
+
+---
+
+## Admins
+
+| Method | Endpoint                  | Access      | Description           |
+| ------ | ------------------------- | ----------- | --------------------- |
+| POST   | `/admins/login`           | Public      | Login and get tokens  |
+| POST   | `/admins/refresh`         | Public      | Refresh access token  |
+| GET    | `/admins/me`              | Admin       | Current admin profile |
+| POST   | `/admins/change-password` | Admin       | Change own password   |
+| GET    | `/admins`                 | Super Admin | List admins           |
+| POST   | `/admins`                 | Super Admin | Create admin          |
+| GET    | `/admins/{admin_id}`      | Super Admin | Get admin by id       |
+| PATCH  | `/admins/{admin_id}`      | Super Admin | Partial update admin  |
+| DELETE | `/admins/{admin_id}`      | Super Admin | Delete admin          |
 
 ---
 
 ## Actors
 
-| Method | Endpoint                   | Description                       |
-| ------ | -------------------------- | --------------------------------- |
-| GET    | `/actors`                  | List actors (paginated + filters) |
-| POST   | `/actors`                  | Create actor                      |
-| GET    | `/actors/{actor_id}`       | Get actor by id                   |
-| PUT    | `/actors/{actor_id}`       | Full update actor                 |
-| PATCH  | `/actors/{actor_id}`       | Partial update actor              |
-| DELETE | `/actors/{actor_id}`       | Delete actor                      |
-| GET    | `/actors/{actor_id}/films` | Films of an actor                 |
+| Method | Endpoint                   | Access | Description                       |
+| ------ | -------------------------- | ------ | --------------------------------- |
+| GET    | `/actors`                  | Public | List actors (paginated + filters) |
+| GET    | `/actors/{actor_id}`       | Public | Get actor by id                   |
+| GET    | `/actors/{actor_id}/films` | Public | Films of an actor                 |
+| POST   | `/actors`                  | Admin  | Create actor                      |
+| PUT    | `/actors/{actor_id}`       | Admin  | Full update actor                 |
+| PATCH  | `/actors/{actor_id}`       | Admin  | Partial update actor              |
+| DELETE | `/actors/{actor_id}`       | Admin  | Delete actor                      |
 
 ---
 
 ## Categories
 
-| Method | Endpoint                          | Description         |
-| ------ | --------------------------------- | ------------------- |
-| GET    | `/categories`                     | List categories     |
-| POST   | `/categories`                     | Create category     |
-| GET    | `/categories/{category_id}`       | Get category by id  |
-| DELETE | `/categories/{category_id}`       | Delete category     |
-| GET    | `/categories/{category_id}/films` | Films of a category |
+| Method | Endpoint                          | Access | Description         |
+| ------ | --------------------------------- | ------ | ------------------- |
+| GET    | `/categories`                     | Public | List categories     |
+| GET    | `/categories/{category_id}`       | Public | Get category by id  |
+| GET    | `/categories/{category_id}/films` | Public | Films of a category |
+| POST   | `/categories`                     | Admin  | Create category     |
+| DELETE | `/categories/{category_id}`       | Admin  | Delete category     |
 
 ---
 
 ## Languages
 
-| Method | Endpoint                         | Description         |
-| ------ | -------------------------------- | ------------------- |
-| GET    | `/languages`                     | List languages      |
-| POST   | `/languages`                     | Create language     |
-| GET    | `/languages/{language_id}`       | Get language by id  |
-| DELETE | `/languages/{language_id}`       | Delete language     |
-| GET    | `/languages/{language_id}/films` | Films of a language |
+| Method | Endpoint                         | Access | Description         |
+| ------ | -------------------------------- | ------ | ------------------- |
+| GET    | `/languages`                     | Public | List languages      |
+| GET    | `/languages/{language_id}`       | Public | Get language by id  |
+| GET    | `/languages/{language_id}/films` | Public | Films of a language |
+| POST   | `/languages`                     | Admin  | Create language     |
+| DELETE | `/languages/{language_id}`       | Admin  | Delete language     |
 
 ---
 
 ## Countries
 
-| Method | Endpoint                         | Description         |
-| ------ | -------------------------------- | ------------------- |
-| GET    | `/countries`                     | List countries      |
-| POST   | `/countries`                     | Create country      |
-| GET    | `/countries/{country_id}`        | Get country by id   |
-| DELETE | `/countries/{country_id}`        | Delete country      |
-| GET    | `/countries/{country_id}/cities` | Cities of a country |
+| Method | Endpoint                         | Access | Description         |
+| ------ | -------------------------------- | ------ | ------------------- |
+| GET    | `/countries`                     | Public | List countries      |
+| GET    | `/countries/{country_id}`        | Public | Get country by id   |
+| GET    | `/countries/{country_id}/cities` | Public | Cities of a country |
+| POST   | `/countries`                     | Admin  | Create country      |
+| DELETE | `/countries/{country_id}`        | Admin  | Delete country      |
 
 ---
 
 ## Cities
 
-| Method | Endpoint                      | Description         |
-| ------ | ----------------------------- | ------------------- |
-| GET    | `/cities`                     | List cities         |
-| POST   | `/cities`                     | Create city         |
-| GET    | `/cities/{city_id}`           | Get city by id      |
-| DELETE | `/cities/{city_id}`           | Delete city         |
-| GET    | `/cities/{city_id}/addresses` | Addresses of a city |
+| Method | Endpoint                      | Access | Description         |
+| ------ | ----------------------------- | ------ | ------------------- |
+| GET    | `/cities`                     | Public | List cities         |
+| GET    | `/cities/{city_id}`           | Public | Get city by id      |
+| POST   | `/cities`                     | Admin  | Create city         |
+| DELETE | `/cities/{city_id}`           | Admin  | Delete city         |
+| GET    | `/cities/{city_id}/addresses` | Admin  | Addresses of a city |
 
 ---
 
 ## Addresses
 
-| Method | Endpoint                  | Description            |
-| ------ | ------------------------- | ---------------------- |
-| GET    | `/addresses`              | List addresses         |
-| POST   | `/addresses`              | Create address         |
-| GET    | `/addresses/{address_id}` | Get address by id      |
-| PUT    | `/addresses/{address_id}` | Full update address    |
-| PATCH  | `/addresses/{address_id}` | Partial update address |
-| DELETE | `/addresses/{address_id}` | Delete address         |
+| Method | Endpoint                  | Access | Description            |
+| ------ | ------------------------- | ------ | ---------------------- |
+| GET    | `/addresses`              | Admin  | List addresses         |
+| POST   | `/addresses`              | Admin  | Create address         |
+| GET    | `/addresses/{address_id}` | Admin  | Get address by id      |
+| PUT    | `/addresses/{address_id}` | Admin  | Full update address    |
+| PATCH  | `/addresses/{address_id}` | Admin  | Partial update address |
+| DELETE | `/addresses/{address_id}` | Admin  | Delete address         |
 
 ---
 
 ## Films
 
-| Method | Endpoint                       | Description           |
-| ------ | ------------------------------ | --------------------- |
-| GET    | `/films`                       | List films            |
-| POST   | `/films`                       | Create film           |
-| GET    | `/films/{film_id}`             | Get film by id        |
-| PUT    | `/films/{film_id}`             | Full update film      |
-| PATCH  | `/films/{film_id}`             | Partial update film   |
-| DELETE | `/films/{film_id}`             | Delete film           |
-| GET    | `/films/{film_id}/inventories` | Inventories of a film |
+| Method | Endpoint                       | Access | Description           |
+| ------ | ------------------------------ | ------ | --------------------- |
+| GET    | `/films`                       | Public | List films            |
+| GET    | `/films/{film_id}`             | Public | Get film by id        |
+| POST   | `/films`                       | Admin  | Create film           |
+| PUT    | `/films/{film_id}`             | Admin  | Full update film      |
+| PATCH  | `/films/{film_id}`             | Admin  | Partial update film   |
+| DELETE | `/films/{film_id}`             | Admin  | Delete film           |
+| GET    | `/films/{film_id}/inventories` | Admin  | Inventories of a film |
 
 ---
 
 ## Film Actors
 
-| Method | Endpoint                             | Description            |
-| ------ | ------------------------------------ | ---------------------- |
-| GET    | `/films/{film_id}/actors`            | Actors of a film       |
-| POST   | `/films/{film_id}/actors`            | Add actor to film      |
-| DELETE | `/films/{film_id}/actors/{actor_id}` | Remove actor from film |
+| Method | Endpoint                             | Access | Description            |
+| ------ | ------------------------------------ | ------ | ---------------------- |
+| GET    | `/films/{film_id}/actors`            | Public | Actors of a film       |
+| POST   | `/films/{film_id}/actors`            | Admin  | Add actor to film      |
+| DELETE | `/films/{film_id}/actors/{actor_id}` | Admin  | Remove actor from film |
 
 ---
 
 ## Film Categories
 
-| Method | Endpoint                                    | Description               |
-| ------ | ------------------------------------------- | ------------------------- |
-| GET    | `/films/{film_id}/categories`               | Categories of a film      |
-| POST   | `/films/{film_id}/categories`               | Add category to film      |
-| DELETE | `/films/{film_id}/categories/{category_id}` | Remove category from film |
+| Method | Endpoint                                    | Access | Description               |
+| ------ | ------------------------------------------- | ------ | ------------------------- |
+| GET    | `/films/{film_id}/categories`               | Public | Categories of a film      |
+| POST   | `/films/{film_id}/categories`               | Admin  | Add category to film      |
+| DELETE | `/films/{film_id}/categories/{category_id}` | Admin  | Remove category from film |
 
 ---
 
 ## Stores
 
-| Method | Endpoint                         | Description            |
-| ------ | -------------------------------- | ---------------------- |
-| GET    | `/stores`                        | List stores            |
-| POST   | `/stores`                        | Create store           |
-| GET    | `/stores/{store_id}`             | Get store by id        |
-| PUT    | `/stores/{store_id}`             | Full update store      |
-| PATCH  | `/stores/{store_id}`             | Partial update store   |
-| DELETE | `/stores/{store_id}`             | Delete store           |
-| GET    | `/stores/{store_id}/staffs`      | Staff of a store       |
-| GET    | `/stores/{store_id}/customers`   | Customers of a store   |
-| GET    | `/stores/{store_id}/inventories` | Inventories of a store |
+| Method | Endpoint                         | Access | Description            |
+| ------ | -------------------------------- | ------ | ---------------------- |
+| GET    | `/stores`                        | Admin  | List stores            |
+| POST   | `/stores`                        | Admin  | Create store           |
+| GET    | `/stores/{store_id}`             | Admin  | Get store by id        |
+| PUT    | `/stores/{store_id}`             | Admin  | Full update store      |
+| PATCH  | `/stores/{store_id}`             | Admin  | Partial update store   |
+| DELETE | `/stores/{store_id}`             | Admin  | Delete store           |
+| GET    | `/stores/{store_id}/staffs`      | Admin  | Staff of a store       |
+| GET    | `/stores/{store_id}/customers`   | Admin  | Customers of a store   |
+| GET    | `/stores/{store_id}/inventories` | Admin  | Inventories of a store |
 
 ---
 
 ## Staffs
 
-| Method | Endpoint                      | Description          |
-| ------ | ----------------------------- | -------------------- |
-| GET    | `/staffs`                     | List staff           |
-| POST   | `/staffs`                     | Create staff         |
-| GET    | `/staffs/{staff_id}`          | Get staff by id      |
-| PUT    | `/staffs/{staff_id}`          | Full update staff    |
-| PATCH  | `/staffs/{staff_id}`          | Partial update staff |
-| DELETE | `/staffs/{staff_id}`          | Delete staff         |
-| GET    | `/staffs/{staff_id}/rentals`  | Rentals of a staff   |
-| GET    | `/staffs/{staff_id}/payments` | Payments of a staff  |
+| Method | Endpoint                      | Access | Description          |
+| ------ | ----------------------------- | ------ | -------------------- |
+| GET    | `/staffs`                     | Admin  | List staff           |
+| POST   | `/staffs`                     | Admin  | Create staff         |
+| GET    | `/staffs/{staff_id}`          | Admin  | Get staff by id      |
+| PUT    | `/staffs/{staff_id}`          | Admin  | Full update staff    |
+| PATCH  | `/staffs/{staff_id}`          | Admin  | Partial update staff |
+| DELETE | `/staffs/{staff_id}`          | Admin  | Delete staff         |
+| GET    | `/staffs/{staff_id}/rentals`  | Admin  | Rentals of a staff   |
+| GET    | `/staffs/{staff_id}/payments` | Admin  | Payments of a staff  |
 
 ---
 
 ## Customers
 
-| Method | Endpoint                            | Description             |
-| ------ | ----------------------------------- | ----------------------- |
-| GET    | `/customers`                        | List customers          |
-| POST   | `/customers`                        | Create customer         |
-| GET    | `/customers/{customer_id}`          | Get customer by id      |
-| PUT    | `/customers/{customer_id}`          | Full update customer    |
-| PATCH  | `/customers/{customer_id}`          | Partial update customer |
-| DELETE | `/customers/{customer_id}`          | Delete customer         |
-| GET    | `/customers/{customer_id}/rentals`  | Rentals of a customer   |
-| GET    | `/customers/{customer_id}/payments` | Payments of a customer  |
+| Method | Endpoint                            | Access | Description             |
+| ------ | ----------------------------------- | ------ | ----------------------- |
+| GET    | `/customers`                        | Admin  | List customers          |
+| POST   | `/customers`                        | Admin  | Create customer         |
+| GET    | `/customers/{customer_id}`          | Admin  | Get customer by id      |
+| PUT    | `/customers/{customer_id}`          | Admin  | Full update customer    |
+| PATCH  | `/customers/{customer_id}`          | Admin  | Partial update customer |
+| DELETE | `/customers/{customer_id}`          | Admin  | Delete customer         |
+| GET    | `/customers/{customer_id}/rentals`  | Admin  | Rentals of a customer   |
+| GET    | `/customers/{customer_id}/payments` | Admin  | Payments of a customer  |
 
 ---
 
 ## Inventories
 
-| Method | Endpoint                              | Description             |
-| ------ | ------------------------------------- | ----------------------- |
-| GET    | `/inventories`                        | List inventories        |
-| POST   | `/inventories`                        | Create inventory        |
-| GET    | `/inventories/{inventory_id}`         | Get inventory by id     |
-| DELETE | `/inventories/{inventory_id}`         | Delete inventory        |
-| GET    | `/inventories/{inventory_id}/rentals` | Rentals of an inventory |
+| Method | Endpoint                              | Access | Description             |
+| ------ | ------------------------------------- | ------ | ----------------------- |
+| GET    | `/inventories`                        | Admin  | List inventories        |
+| POST   | `/inventories`                        | Admin  | Create inventory        |
+| GET    | `/inventories/{inventory_id}`         | Admin  | Get inventory by id     |
+| DELETE | `/inventories/{inventory_id}`         | Admin  | Delete inventory        |
+| GET    | `/inventories/{inventory_id}/rentals` | Admin  | Rentals of an inventory |
 
 ---
 
 ## Rentals
 
-| Method | Endpoint                        | Description             |
-| ------ | ------------------------------- | ----------------------- |
-| GET    | `/rentals`                      | List rentals            |
-| POST   | `/rentals`                      | Create rental           |
-| GET    | `/rentals/{rental_id}`          | Get rental by id        |
-| PUT    | `/rentals/{rental_id}`          | Full update rental      |
-| PATCH  | `/rentals/{rental_id}`          | Partial update rental   |
-| DELETE | `/rentals/{rental_id}`          | Delete rental           |
-| POST   | `/rentals/{rental_id}/return`   | Mark rental as returned |
-| GET    | `/rentals/{rental_id}/payments` | Payments of a rental    |
+| Method | Endpoint                        | Access | Description             |
+| ------ | ------------------------------- | ------ | ----------------------- |
+| GET    | `/rentals`                      | Admin  | List rentals            |
+| POST   | `/rentals`                      | Admin  | Create rental           |
+| GET    | `/rentals/{rental_id}`          | Admin  | Get rental by id        |
+| PUT    | `/rentals/{rental_id}`          | Admin  | Full update rental      |
+| PATCH  | `/rentals/{rental_id}`          | Admin  | Partial update rental   |
+| DELETE | `/rentals/{rental_id}`          | Admin  | Delete rental           |
+| POST   | `/rentals/{rental_id}/return`   | Admin  | Mark rental as returned |
+| GET    | `/rentals/{rental_id}/payments` | Admin  | Payments of a rental    |
 
 ---
 
 ## Payments
 
-| Method | Endpoint                 | Description            |
-| ------ | ------------------------ | ---------------------- |
-| GET    | `/payments`              | List payments          |
-| POST   | `/payments`              | Create payment         |
-| GET    | `/payments/{payment_id}` | Get payment by id      |
-| PUT    | `/payments/{payment_id}` | Full update payment    |
-| PATCH  | `/payments/{payment_id}` | Partial update payment |
-| DELETE | `/payments/{payment_id}` | Delete payment         |
+| Method | Endpoint                 | Access | Description            |
+| ------ | ------------------------ | ------ | ---------------------- |
+| GET    | `/payments`              | Admin  | List payments          |
+| POST   | `/payments`              | Admin  | Create payment         |
+| GET    | `/payments/{payment_id}` | Admin  | Get payment by id      |
+| PUT    | `/payments/{payment_id}` | Admin  | Full update payment    |
+| PATCH  | `/payments/{payment_id}` | Admin  | Partial update payment |
+| DELETE | `/payments/{payment_id}` | Admin  | Delete payment         |
 
 ---
 
 ## Summary
 
-| Resource        | CRUD  | Nested / Special                        |
-| --------------- | ----- | --------------------------------------- |
-| Actors          | Full  | `/films`                                |
-| Categories      | C/R/D | `/films`                                |
-| Languages       | C/R/D | `/films`                                |
-| Countries       | C/R/D | `/cities`                               |
-| Cities          | C/R/D | `/addresses`                            |
-| Addresses       | Full  | —                                       |
-| Films           | Full  | `/inventories`                          |
-| Film Actors     | —     | GET/POST/DELETE                         |
-| Film Categories | —     | GET/POST/DELETE                         |
-| Stores          | Full  | `/staffs`, `/customers`, `/inventories` |
-| Staffs          | Full  | `/rentals`, `/payments`                 |
-| Customers       | Full  | `/rentals`, `/payments`                 |
-| Inventories     | C/R/D | `/rentals`                              |
-| Rentals         | Full  | `/return`, `/payments`                  |
-| Payments        | Full  | —                                       |
+| Resource        | CRUD    | Nested / Special                                | Access pattern                          |
+| --------------- | ------- | ----------------------------------------------- | --------------------------------------- |
+| Admins          | Partial | `/login`, `/refresh`, `/me`, `/change-password` | Public auth + Super Admin CRUD          |
+| Actors          | Full    | `/films`                                        | Public read / Admin write               |
+| Categories      | C/R/D   | `/films`                                        | Public read / Admin write               |
+| Languages       | C/R/D   | `/films`                                        | Public read / Admin write               |
+| Countries       | C/R/D   | `/cities`                                       | Public read / Admin write               |
+| Cities          | C/R/D   | `/addresses`                                    | Public read / Admin write (+ addresses) |
+| Addresses       | Full    | —                                               | Admin only                              |
+| Films           | Full    | `/inventories`                                  | Public read / Admin write               |
+| Film Actors     | —       | GET/POST/DELETE                                 | Public read / Admin write               |
+| Film Categories | —       | GET/POST/DELETE                                 | Public read / Admin write               |
+| Stores          | Full    | `/staffs`, `/customers`, `/inventories`         | Admin only                              |
+| Staffs          | Full    | `/rentals`, `/payments`                         | Admin only                              |
+| Customers       | Full    | `/rentals`, `/payments`                         | Admin only                              |
+| Inventories     | C/R/D   | `/rentals`                                      | Admin only                              |
+| Rentals         | Full    | `/return`, `/payments`                          | Admin only                              |
+| Payments        | Full    | —                                               | Admin only                              |
