@@ -4,6 +4,7 @@ from sqlalchemy.sql import text
 
 from app.actor.model import Actor
 from app.address.model import Address
+from app.admin.model import Admin
 from app.category.model import Category
 from app.city.model import City
 from app.core.database import SessionLocal
@@ -14,41 +15,47 @@ from app.film_actor.model import FilmActor
 from app.film_category.model import FilmCategory
 from app.inventory.model import Inventory
 from app.language.model import Language
+from app.payment.model import Payment
 from app.rental.model import Rental
 from app.staff.model import Staff
 from app.store.model import Store
-
-from .actor import seed_actors
-from .address import seed_addresses
-from .category import seed_categories
-from .city import seed_cities
-from .country import seed_countries
-from .customer import seed_customers
-from .film import seed_films
-from .inventory import seed_inventories
-from .language import seed_languages
-from .rental import seed_rentals
-from .staff import seed_staffs
-from .store import seed_stores
+from seeders.actor import seed_actors
+from seeders.address import seed_addresses
+from seeders.admin import seed_admins
+from seeders.category import seed_categories
+from seeders.city import seed_cities
+from seeders.country import seed_countries
+from seeders.customer import seed_customers
+from seeders.film import seed_films
+from seeders.film_actors import seed_film_actors
+from seeders.film_category import seed_film_categories
+from seeders.inventory import seed_inventories
+from seeders.language import seed_languages
+from seeders.payment import seed_payments
+from seeders.rental import seed_rentals
+from seeders.staff import seed_staffs
+from seeders.store import seed_stores
 
 
 def clear_database(session):
     try:
         models = [
+            Payment,
             Rental,
             Inventory,
             FilmActor,
             FilmCategory,
             Customer,
-            Film,
-            Store,
             Staff,
+            Store,
+            Film,
             Address,
             City,
             Country,
             Category,
             Language,
             Actor,
+            Admin,
         ]
 
         for model in models:
@@ -81,11 +88,15 @@ def main():
         seed_cities(db=session, faker=faker)
         seed_addresses(db=session, faker=faker)
         seed_films(db=session, faker=faker)
-        seed_customers(db=session, faker=faker)
+        seed_film_actors(db=session, faker=faker)
+        seed_film_categories(db=session, faker=faker)
         seed_stores(db=session, faker=faker)
         seed_staffs(db=session, faker=faker)
+        seed_customers(db=session, faker=faker)
         seed_inventories(db=session, faker=faker)
         seed_rentals(db=session, faker=faker)
+        seed_payments(db=session, faker=faker)
+        seed_admins(db=session, faker=faker)
 
         print("database seed successfully")
 
