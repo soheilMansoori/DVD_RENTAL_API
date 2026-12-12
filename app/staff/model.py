@@ -24,7 +24,9 @@ class Staff(Base):
     )
     email: Mapped[str] = mapped_column(String(50), nullable=True)
     store_id: Mapped[int] = mapped_column(
-        Integer, ForeignKey("store.id"), nullable=False
+        Integer,
+        ForeignKey("store.id", use_alter=True, name="fk_staff_store_id"),
+        nullable=False,
     )
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     username: Mapped[str] = mapped_column(String(16), nullable=False)

@@ -19,7 +19,9 @@ class Store(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
 
     manager_staff_id: Mapped[int | None] = mapped_column(
-        Integer, ForeignKey("staff.id"), nullable=True
+        Integer,
+        ForeignKey("staff.id", use_alter=True, name="fk_store_manager_staff_id"),
+        nullable=True,
     )
 
     address_id: Mapped[int] = mapped_column(
