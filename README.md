@@ -301,7 +301,7 @@ Change default passwords before any real deployment.
 
 ## CI/CD
 
-GitHub Actions runs on `main` and `develop`:
+GitHub Actions runs on `main`:
 
 - Ruff lint
 - Ruff format check
